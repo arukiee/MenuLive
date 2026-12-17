@@ -1,3 +1,4 @@
+import { useCart, Orders } from './orders.jsx';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import QRCode from 'qrcode';
@@ -7,7 +8,7 @@ import {
   ArrowDownToLine, ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CircleHelp,
   Clock3, Coffee, Copy, ExternalLink, Eye, ImagePlus, Leaf, LogOut, MapPin, Menu as MenuIcon,
   MoreHorizontal, Pencil, Plus, Search, Settings2, Share2, ShieldCheck, Sparkles, Star,
-  Trash2, Upload, UtensilsCrossed, X,
+  ShoppingBag, Trash2, Upload, UtensilsCrossed, X,
 } from 'lucide-react';
 import './styles.css';
 import './details.css';
@@ -57,6 +58,7 @@ function CustomerMenu({ slug }) {
   const [error, setError] = useState('');
   const [live, setLive] = useState(false);
   const [selected, setSelected] = useState('');
+  const cart = useCart(slug, menu, request, money, slug === sampleSlug);
   const current = menu?.dishes.find(dish => dish.id === selected);
 
   useEffect(() => {
@@ -89,7 +91,8 @@ function CustomerMenu({ slug }) {
     <header className="public-nav">
       <a className="brand-lockup" href="/"><span className="brand-mark">m</span><span>MenuLive</span></a>
       <div className="live-indicator"><span className={live ? 'live-dot' : 'live-dot offline'} />{live ? 'Live menu' : 'Menu'}</div>
-      <a className="owner-link" href="/owner">Restaurant owners <ArrowUpRight size={15} /></a>
+      {cart.header}
+      <a aria-label="Restaurant owners" className="owner-link" href="/owner">Restaurant owners <ArrowUpRight size={15} /></a>
     </header>
 
     <section className="restaurant-hero">
@@ -142,10 +145,10 @@ function CustomerMenu({ slug }) {
           <div className="section-title"><div><span className="eyebrow">{String(menu.categories.indexOf(section) + 1).padStart(2, '0')} / MENU</span><h3>{section}</h3></div><span className="section-note">{String(dishes.length).padStart(2, '0')} dishes</span></div>
           <div className="dish-grid">{dishes.map(dish => {
             const index = menu.dishes.indexOf(dish);
-            return <button className={`dish-card ${dish.available ? '' : 'sold-out'}`} key={dish.id} onClick={() => recordDish(dish)}>
+            return <div className="cart-card" key={dish.id}><button className={`dish-card ${dish.available ? '' : 'sold-out'}`} key={dish.id} onClick={() => recordDish(dish)}>
               <div className="dish-image-wrap"><DishPhoto dish={dish} index={index} /><span className={`diet-marker ${dish.veg ? 'vegetarian' : 'meat'}`} title={dish.veg ? 'Vegetarian' : 'Non-vegetarian'}><i /></span></div>
               <div className="dish-card-copy"><div className="dish-name-line"><h4>{dish.name}</h4><strong>{dish.available ? money(dish.price) : 'Sold out'}</strong></div><p>{dish.description}</p></div>
-            </button>;
+            </button>{dish.available && <button className="quick-add" onClick={() => cart.add(dish)}>+ Add to cart</button>}</div>;
           })}</div>
         </section>;
       })}
@@ -153,11 +156,12 @@ function CustomerMenu({ slug }) {
       {!visible.length && <div className="empty-menu"><Search size={22} /><h3>Nothing on the menu just yet</h3><p>Try a different search or category.</p><button onClick={() => { setQuery(''); setCategory('All'); setDiet('All'); }}>Clear filters</button></div>}
       <footer className="customer-footer"><span className="footer-stamp">M</span><div><b>{menu.name}</b><span>Thoughtfully made. Happily shared.</span></div><span className="footer-powered">{live ? 'MENU UPDATED LIVE' : 'RECONNECTING'} <span className={live ? 'live-dot' : 'live-dot offline'} /></span></footer>
     </div>
-    {current && <DishDetails dish={current} close={() => setSelected('')}/>}
+    {cart.panel}
+    {current && <DishDetails add={cart.add} dish={current} close={() => setSelected('')}/>}
   </main>;
 }
 
-function DishDetails({ dish, close }) {
+function DishDetails({ dish, close, add }) {
   const ref = React.useRef(null);
   useEffect(() => { ref.current.showModal(); }, []);
   return <dialog className="dish-details" ref={ref} onCancel={close} aria-labelledby="detail-title">
@@ -168,6 +172,7 @@ function DishDetails({ dish, close }) {
       <h2 id="detail-title">{dish.name}</h2>
       <p>{dish.description}</p>
       <strong>{money(dish.price)} · {dish.available ? 'Available' : 'Sold out'}</strong>
+      {dish.available && <button className="order-btn detail-add" onClick={() => { close(); add(dish); }}>Add to cart</button>}
     </section>
   </dialog>;
 }
@@ -232,6 +237,7 @@ function OwnerApp() {
       <nav className="side-nav">
         <button className={tab === 'overview' ? 'active' : ''} onClick={() => setTab('overview')}><BarChart3 size={17} />Overview</button>
         <button className={tab === 'menu' ? 'active' : ''} onClick={() => setTab('menu')}><UtensilsCrossed size={17} />Your menu <span className="nav-count">{dishes.length}</span></button>
+        <button className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}><ShoppingBag size={17}/>Orders</button>
         <button className={tab === 'restaurant' ? 'active' : ''} onClick={() => setTab('restaurant')}><Settings2 size={17} />Restaurant</button>
       </nav>
       <div className="side-bottom">
@@ -241,11 +247,12 @@ function OwnerApp() {
     </aside>
 
     <main className="dashboard-main">
-      <header className="dashboard-topbar"><div className="mobile-brand"><span className="brand-mark">m</span>MenuLive</div><div className="breadcrumb">Workspace <span>/</span> <b>{tab === 'overview' ? 'Overview' : tab === 'menu' ? 'Your menu' : 'Restaurant'}</b></div><div className="topbar-actions"><a className="view-menu-link" href={menuUrl} target="_blank" rel="noreferrer"><Eye size={16} /> View menu <ExternalLink size={13} /></a><button className="icon-button mobile-logout" onClick={logout} title="Sign out"><LogOut size={16}/></button></div></header>
+      <header className="dashboard-topbar"><div className="mobile-brand"><span className="brand-mark">m</span>MenuLive</div><div className="breadcrumb">Workspace <span>/</span> <b>{tab === 'overview' ? 'Overview' : tab === 'menu' ? 'Your menu' : tab === 'orders' ? 'Orders' : 'Restaurant'}</b></div><div className="topbar-actions"><a className="view-menu-link" href={menuUrl} target="_blank" rel="noreferrer"><Eye size={16} /> View menu <ExternalLink size={13} /></a><button className="icon-button mobile-logout" onClick={logout} title="Sign out"><LogOut size={16}/></button></div></header>
       <div className="dashboard-content">
         {notice && <div className="toast"><Check size={16} />{notice}</div>}
         {tab === 'overview' && <Overview owner={owner} dishes={dishes} availableCount={availableCount} topDish={topDish} qr={qr} menuUrl={menuUrl} />}
         {tab === 'menu' && <MenuManager owner={owner} dishes={dishes} save={save} setDishModal={setDishModal} />}
+        {tab === 'orders' && <Orders request={request} money={money}/>}
         {tab === 'restaurant' && <RestaurantSettings owner={owner} save={save} qr={qr} menuUrl={menuUrl} />}
       </div>
     </main>

@@ -140,3 +140,38 @@ test('analytics count menu opens and dish selections separately and stay private
   assert.equal(Object.values(stats.hours).reduce((a,b) => a+b, 0), 1);
   assert.equal((await request(app).get(url)).body.stats, undefined);
 });
+
+test('customer checkout validates menu, prevents duplicate orders and isolates restaurants', async () => {
+  const { owner, slug } = await register(true);
+  const other = await register();
+  const customer = request.agent(app);
+  const auth = { intent: 'customer', email: 'diner@example.test' };
+  const path = '/api/customer/orders/' + slug;
+  await owner.get(path).expect(401);
+  await customer.post('/api/email/send').send(auth).expect(200);
+  await customer.post('/api/email/verify').send({ ...auth, code: inbox.get(auth.email) }).expect(200);
+  await customer.get('/api/owner/orders').expect(401);
+  const dish = (await customer.get('/api/menus/' + slug)).body.dishes[0];
+  const item = { id: dish.id, quantity: 2, price: dish.price };
+  const order = { id: randomUUID(), table: '7', items: [item], total: 1 };
+  const place = data => customer.post(path).send({ ...order, ...data });
+  await place({ items: [{ ...item, price: 1 }] }).expect(409);
+  await place({ items: [{ ...item, quantity: -1 }] }).expect(400);
+  const { body } = await place().expect(201);
+  assert.equal(body.total, dish.price * 2);
+  await place().expect(200);
+  const tickets = (await owner.get('/api/owner/orders').expect(200)).body;
+  assert.equal(tickets.length, 1);
+  assert.equal(tickets[0].email, undefined);
+  await other.owner.get('/api/owner/orders').expect(200, []);
+  const update = '/api/owner/orders/' + order.id;
+  await other.owner.patch(update).send({ status: 'Preparing' }).expect(409);
+  for (const status of ['Preparing', 'Ready', 'Served']) {
+    await owner.patch(update).send({ status }).expect(200);
+    assert.equal((await customer.get(path)).body[0].status, status);
+  }
+  await owner.patch('/api/dishes/' + dish.id).send({ available: false }).expect(200);
+  await place({ id: randomUUID() }).expect(409);
+  await customer.post('/api/customer/logout').send({}).expect(200);
+  await customer.get(path).expect(401);
+});

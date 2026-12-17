@@ -1,3 +1,4 @@
+import { installOrders } from './orders.js';
 import { randomBytes } from 'node:crypto';
 import express from 'express';
 import { sample } from '../shared/sample.js';
@@ -92,6 +93,7 @@ export function createApp(db, deliver) {
   // Up to two base64-encoded 2 MiB uploads (logo and cover) in a profile edit.
   app.use('/api', express.json({ limit: '6mb' }));
   installAccounts(app, db, deliver);
+  installOrders(app, db);
 
   app.get('/api/menus/:slug', async (req, res) => {
     const slug = req.params.slug;

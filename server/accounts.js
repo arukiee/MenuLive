@@ -18,7 +18,11 @@ export function text(value, max, label, required = false) {
   return value.trim();
 }
 
-function sessionId(req) {
+function sessionId(req, customer = false) {
+  if (customer) {
+    const value = req.get('Cookie')?.match(/(?:^|;\s*)menuCustomer=([a-f0-9]{64})(?:;|$)/)?.[1];
+    return value ? hash(value) : null;
+  }
   const token = req.get('Cookie')?.match(/(?:^|;\s*)menuOwner=([a-f0-9]{64})(?:;|$)/)?.[1];
   return token ? hash(token) : null;
 }
@@ -101,7 +105,7 @@ export function installAccounts(app, db, deliver = sendEmailCode) {
   app.post('/api/email/send', limit, async (req, res) => {
     const { intent, name, sample = false } = req.body ?? {};
     const email = emailAddress(req.body?.email);
-    if (!['register', 'login'].includes(intent)) invalid('Choose sign in or create account.');
+    if (!['register', 'login', 'customer'].includes(intent)) invalid('Choose sign in or create account.');
     const challenge = { intent, attempts: 0 };
     if (intent === 'register') {
       if (typeof sample !== 'boolean') invalid('Invalid menu option.');
@@ -147,6 +151,14 @@ export function installAccounts(app, db, deliver = sendEmailCode) {
       invalid('Invalid or expired code.', 401);
     }
     codes.delete(email);
+    if (intent === 'customer') {
+      const token = randomBytes(32).toString('hex');
+      const previous = sessionId(req, true);
+      if (previous) await sessions.deleteOne({ _id: previous, email: { $exists: true } });
+      await sessions.insertOne({ _id: hash(token), email, expiresAt: new Date(Date.now() + lifetime) });
+      res.cookie('menuCustomer', token, { ...cookie, secure: req.secure, maxAge: lifetime });
+      return res.json({ email });
+    }
     if (intent === 'login') {
       const owner = await restaurants.findOne({ email }, { projection: { _id: 1 } });
       if (!owner) invalid('Account unavailable.', 401);
@@ -168,11 +180,24 @@ export function installAccounts(app, db, deliver = sendEmailCode) {
     res.clearCookie('menuOwner', { ...cookie, secure: req.secure }).json({ ok: true });
   });
 
+  app.use('/api/customer', async (req, res, next) => {
+    const id = sessionId(req, true);
+    const session = id && await sessions.findOne({ _id: id, expiresAt: { $gt: new Date() } });
+    req.customer = session?.email;
+    if (req.path !== '/me' && !req.customer) invalid('Please sign in as a customer.', 401);
+    next();
+  });
+  app.get('/api/customer/me', (req, res) => res.json({ email: req.customer || null }));
+  app.post('/api/customer/logout', async (req, res) => {
+    await sessions.deleteOne({ _id: sessionId(req, true), email: req.customer });
+    res.clearCookie('menuCustomer', { ...cookie, secure: req.secure }).json({ ok: true });
+  });
+
   // The session selects the restaurant for every write. Never trust a slug from a request body.
   app.use(['/api/owner', '/api/dishes'], async (req, res, next) => {
     const id = sessionId(req);
     const session = id && await sessions.findOne({ _id: id, expiresAt: { $gt: new Date() } });
-    if (!session) invalid('Please sign in to manage your menu.', 401);
+    if (!session?.slug) invalid('Please sign in to manage your menu.', 401);
     req.restaurant = await restaurants.findOne({ _id: session.slug }, { projection: { menu: 1, revision: 1, stats: 1 } });
     if (!req.restaurant) invalid('Restaurant no longer available.', 404);
     next();
