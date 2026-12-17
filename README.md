@@ -42,13 +42,13 @@ The default address 127.0.0.1 works only on the computer running the server. For
 ## Architecture
 
 - React renders the menu, dish details, account forms and dashboard. Vite builds the client for Express to serve. The QR is generated locally from the published URL.
-- Express authenticates owners with email codes or existing scrypt password hashes and expiring HTTP-only session cookies. A session selects the restaurant for writes. Public readers only receive menu fields.
+- Express authenticates owners with email codes and expiring HTTP-only session cookies. A session selects the restaurant for writes. Public readers only receive menu fields.
 - MongoDB stores restaurants, menus, sessions, image bytes and counters. Sharp validates and re-encodes PNG, JPEG and WebP uploads, limited to 2 MiB and 16 megapixels.
 - Server-sent events notify open pages for the matching restaurant. Browsers refetch on changes and reconnections. A revision check prevents simultaneous writes based on the same in-flight revision from overwriting one another.
 
 | API | Purpose |
 | --- | --- |
-| POST /api/login, /api/logout | Email accounts and session management |
+| POST /api/logout | End the current session |
 | POST /api/email/send, /api/email/verify | Request and verify a six-digit code for registration or login |
 | GET or PATCH /api/owner | Private restaurant profile and settings |
 | POST /api/dishes, PATCH or DELETE /api/dishes/:id | Owner-only dish operations |

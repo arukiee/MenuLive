@@ -48,7 +48,6 @@ test('email login, duplicate accounts, logout and code replay', async () => {
   const code = inbox.get(details.email);
   await verify(code).expect(200, { slug });
   await verify(code).expect(401);
-  await owner.post('/api/login').send({ email: details.email, password: 'not-a-password' }).expect(401);
 });
 
 test('registration requires a valid number and binds it to the emailed challenge', async () => {

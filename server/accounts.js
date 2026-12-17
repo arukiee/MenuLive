@@ -1,10 +1,8 @@
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
 import { sendEmailCode } from './email.js';
-import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { sample } from '../shared/sample.js';
 
-const derive = promisify(scrypt);
 const hash = token => createHash('sha256').update(token).digest('hex');
 const cookie = { httpOnly: true, sameSite: 'strict', path: '/api' };
 const lifetime = 12 * 60 * 60 * 1000;
@@ -76,7 +74,7 @@ export function installAccounts(app, db, deliver = sendEmailCode) {
     return indexes;
   }
 
-  // Bound the number of expensive password checks in a one-minute window.
+  // Bound the number of failed authentication requests in a one-minute window.
   function limit(req, res, next) {
     const now = Date.now();
     for (const [ip, item] of attempts) if (item.until <= now) attempts.delete(ip);
@@ -98,20 +96,6 @@ export function installAccounts(app, db, deliver = sendEmailCode) {
     res.status(status).json({ slug });
   }
 
-
-  // Existing password accounts can still sign in.
-  app.post('/api/login', limit, async (req, res) => {
-    await ensureIndexes();
-    const email = emailAddress(req.body?.email);
-    const password = req.body?.password;
-    if (typeof password !== 'string' || password.length < 8 || password.length > 128) invalid('Invalid password.');
-    const owner = await restaurants.findOne({ email }, { projection: { salt: 1, passwordHash: 1 } });
-    const key = await derive(password, owner?.salt ?? 'missing-owner', 64);
-    if (!owner?.passwordHash || !timingSafeEqual(key, Buffer.from(owner.passwordHash, 'hex'))) {
-      invalid('Incorrect email or password.', 401);
-    }
-    return signIn(req, res, owner._id, 200);
-  });
 
   const codes = new Map();
   app.post('/api/email/send', limit, async (req, res) => {
