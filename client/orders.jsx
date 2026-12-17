@@ -196,7 +196,7 @@ export function useCart(slug, menu, request, money, demo) {
     event.preventDefault();
     if (!user) return login(true);
     if (invalidTable) return setError(tableHint(menu.tableLimit));
-    if (!demo && !window.confirm('Place this order at ' + menu.name + ' for table ' + table.trim() + '?\nTotal ' + money(total) + '\nCheck the number on your table before confirming.')) return;
+    if (busy) return;
     run(async () => {
       const items = lines.map(l => ({ id: l.id, quantity: l.quantity, price: l.dish.price }));
       const result = await request('/api/customer/orders/' + slug, send({ id: id.current, table, items }));
@@ -254,7 +254,10 @@ export function useCart(slug, menu, request, money, demo) {
               aria-invalid={!!table && invalidTable} onChange={e => { setTable(e.target.value); setError(''); id.current = newId(); }}/>
             <small id="table-hint" role={table && invalidTable ? 'alert' : undefined}>{tableHint(menu.tableLimit)}</small>
           </label>}
-          <button className="order-btn" disabled={busy || (user && invalidTable) || lines.some(l => !l.dish?.available)}>{!user ? 'Sign in to order' : demo ? 'Place demo order' : 'Place order'}</button>
+          <button className="order-btn" disabled={busy || (user && invalidTable) || lines.some(l => !l.dish?.available)}>
+            {!user ? 'Sign in to order' : busy ? 'Placing order…' : demo ? 'Place demo order' :
+              invalidTable ? 'Place order' : 'Place order · Table ' + table.trim() + ' · ' + money(total)}
+          </button>
         </form>)}
         {['Order placed', 'Demo complete'].includes(page) && <>
           <p>{demo ? 'Demo receipt saved for this visit. No order was sent to a restaurant.' : 'Your restaurant received the order. Check My orders for updates.'}</p>
