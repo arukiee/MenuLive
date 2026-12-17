@@ -13,6 +13,7 @@ import {
 import './styles.css';
 import './details.css';
 import './theme.css';
+import './mobile.css';
 
 const sampleSlug = 'olive-table';
 const samplePhotos = [
@@ -203,6 +204,7 @@ function OwnerApp() {
   const [authError, setAuthError] = useState('');
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState('overview');
+  useEffect(() => { window.scrollTo(0, 0); }, [tab]);
   const [notice, setNotice] = useState('');
   const [dishModal, setDishModal] = useState(null);
   const [qr, setQr] = useState('');
@@ -254,7 +256,7 @@ function OwnerApp() {
     <aside className="sidebar">
       <a className="brand-lockup sidebar-brand" href="/owner"><span className="brand-mark">m</span><span>MenuLive</span></a>
       <div className="side-label">WORKSPACE</div>
-      <nav className="side-nav">
+      <nav className="side-nav" aria-label="Restaurant workspace">
         <button className={tab === 'overview' ? 'active' : ''} onClick={() => setTab('overview')}><BarChart3 size={17} />Overview</button>
         <button className={tab === 'menu' ? 'active' : ''} onClick={() => setTab('menu')}><UtensilsCrossed size={17} />Your menu <span className="nav-count">{dishes.length}</span></button>
         <button className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}><ShoppingBag size={17}/>Orders</button>

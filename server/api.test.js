@@ -172,6 +172,24 @@ test('customer checkout validates menu, prevents duplicate orders and isolates r
   }
   await owner.patch('/api/dishes/' + dish.id).send({ available: false }).expect(200);
   await place({ id: randomUUID() }).expect(409);
+  const demo = (await customer.get('/api/menus/olive-table')).body.dishes[0];
+  await customer.post('/api/customer/orders/olive-table').send({
+    ...order, id: randomUUID(), items: [{ id: demo.id, price: demo.price, quantity: 3 }],
+  }).expect(201);
+  const history = (await customer.get('/api/customer/orders').expect(200)).body;
+  assert.equal(history.length, 2);
+  assert.equal(history[0].status, 'Demo');
+  assert.equal(history[0].items[0].name, demo.name);
+  assert.equal(history[0].items[0].quantity, 3);
+  assert.equal(history[1].items[0].name, dish.name);
+  assert.equal(history[1].items[0].quantity, 2);
+  assert.equal(history[1].slug, slug);
+  assert.equal((await owner.get('/api/owner/orders')).body.length, 1);
+  const second = request.agent(app);
+  const another = { intent: 'customer', email: 'another@example.test' };
+  await second.post('/api/email/send').send(another).expect(200);
+  await second.post('/api/email/verify').send({ ...another, code: inbox.get(another.email) }).expect(200);
+  await second.get('/api/customer/orders').expect(200, []);
   await customer.post('/api/customer/logout').send({}).expect(200);
   await customer.get(path).expect(401);
 });

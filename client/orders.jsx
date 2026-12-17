@@ -17,6 +17,7 @@ function Sheet({ title, close, children }) {
 
 function Ticket({ order, money, update }) {
   return <article className="order-ticket">
+    {!update && <b>{order.restaurantName || order.slug}</b>}
     <div className="order-line"><b>Table {order.table}</b><strong>{order.status}</strong></div>
     <small>#{order._id.slice(0, 8)} · {new Date(order.createdAt).toLocaleString()}</small>
     {order.items.map(line => <div key={line.id} className="order-line">
@@ -29,7 +30,7 @@ function Ticket({ order, money, update }) {
 }
 
 export function Orders({ request, money, slug }) {
-  const url = slug ? '/api/customer/orders/' + slug : '/api/owner/orders';
+  const url = slug ? '/api/customer/orders' : '/api/owner/orders';
   const [orders, setOrders] = useState(null);
   const [error, setError] = useState('');
   const [version, refresh] = useState(0);
@@ -159,13 +160,14 @@ export function useCart(slug, menu, request, money, demo) {
             </div>
           </div>)}
           <div className="order-line"><b>Total</b><b>{money(total)}</b></div>
-          <p>{demo ? 'Sample menu · This demo order will not go to a restaurant.' : 'Dine in · Pay at the restaurant'}</p>
+          <p>{demo ? 'Demo only · Receipt saved for 24 hours. No order goes to a restaurant.' : 'Dine in · Pay at the restaurant'}</p>
           {user && <label>Table number<input required maxLength={30} value={table} onChange={e => { setTable(e.target.value); id.current = newId(); }}/></label>}
           <button className="order-btn" disabled={busy || lines.some(l => !l.dish?.available)}>{!user ? 'Sign in to order' : demo ? 'Place demo order' : 'Place order'}</button>
         </form>)}
         {['Order placed', 'Demo complete'].includes(page) && <>
-          <p>{demo ? 'No order was sent or saved.' : 'Your restaurant received the order. Check My orders for updates.'}</p>
+          <p>{demo ? 'Demo receipt saved for 24 hours. No order was sent to a restaurant.' : 'Your restaurant received the order. Check My orders for updates.'}</p>
           <Ticket order={receipt} money={money}/>
+          <button className="order-btn" onClick={() => show('My orders')}>View my orders</button>
         </>}
         {error && <p role="alert">{error}</p>}
         <button disabled={busy} className="continue-menu" onClick={() => show('')}>Back to menu</button>

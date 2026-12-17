@@ -8,6 +8,8 @@ export function installOrders(app, db) {
   const ready = () => indexes ??= Promise.all([
     orders.createIndex({ slug: 1, createdAt: -1 }),
     orders.createIndex({ email: 1, slug: 1, createdAt: -1 }),
+    orders.createIndex({ email: 1, createdAt: -1 }),
+    orders.createIndex({ demoExpiresAt: 1 }, { expireAfterSeconds: 0 }),
   ]);
 
   app.post('/api/customer/orders/:slug', async (req, res) => {
@@ -37,22 +39,30 @@ export function installOrders(app, db) {
     });
     const order = { _id: id, slug, email, table: seat, items: lines, total: total / 100,
       createdAt: new Date(), status: demo ? 'Demo' : 'Placed' };
-    if (!demo) {
-      try { await orders.insertOne(order); }
-      catch (err) {
-        if (err.code !== 11000) throw err;
-        const existing = await orders.findOne({ _id: id, email, slug });
-        if (!existing) invalid('Order ID unavailable.', 409);
-        return res.json(existing);
-      }
+    order.restaurantName = menu.name;
+    if (demo) order.demoExpiresAt = new Date(Date.now() + 86400000);
+    try { await orders.insertOne(order); }
+    catch (err) {
+      if (err.code !== 11000) throw err;
+      const existing = await orders.findOne({ _id: id, email, slug });
+      if (!existing) invalid('Order ID unavailable.', 409);
+      return res.json(existing);
     }
     res.status(201).json(order);
   });
 
-  app.get('/api/customer/orders/:slug', async (req, res) => {
+  app.get(['/api/customer/orders', '/api/customer/orders/:slug'], async (req, res) => {
     await ready();
-    res.json(await orders.find({ email: req.customer, slug: req.params.slug })
-      .sort({ createdAt: -1 }).limit(20).toArray());
+    const filter = { email: req.customer };
+    if (req.params.slug) filter.slug = req.params.slug;
+    const history = await orders.find(filter, { projection: { email: 0 } })
+      .sort({ createdAt: -1 }).limit(50).toArray();
+    const missing = [...new Set(history.filter(o => !o.restaurantName).map(o => o.slug))];
+    if (missing.length) {
+      const names = await restaurants.find({ _id: { $in: missing } }, { projection: { 'menu.name': 1 } }).toArray();
+      for (const order of history) order.restaurantName ??= names.find(r => r._id === order.slug)?.menu.name;
+    }
+    res.json(history);
   });
   app.get('/api/owner/orders', async (req, res) => {
     await ready();

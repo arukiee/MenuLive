@@ -1,0 +1,109 @@
+/* Phone layouts shared by both palettes. */
+@media (max-width: 760px) {
+  body { --safe-bottom: env(safe-area-inset-bottom, 0px); }
+  body:has(dialog[open], .modal-backdrop) { overflow:hidden }
+  .dashboard .stat-mark { display:none }
+  .dashboard .stat-card .stat-foot { white-space:normal; overflow-wrap:anywhere }
+  .customer-page .featured-card { grid-template-columns:36% minmax(0,1fr) }
+  .customer-page .featured-card>p { overflow-wrap:anywhere }
+  body :is(.dashboard,.customer-page,.auth-page,.order-sheet) :is(input,textarea,select):not([type=checkbox]) {
+    font-size:16px;
+    min-width:0;
+  }
+  .customer-page .public-nav {
+    height:auto;
+    min-height:60px;
+    flex-wrap:wrap;
+    padding:8px 12px;
+    gap:6px;
+  }
+  .customer-page .owner-link { font-size:0; gap:0; justify-content:center; width:34px; height:42px }
+  .customer-page .owner-link svg { width:21px; height:21px }
+  .customer-page .cart-nav button { min-height:42px; font-size:13px; padding:0 9px; white-space:nowrap }
+  .customer-page .theme-switch,.dashboard .theme-switch,.auth-form-side .theme-switch { width:40px; height:40px }
+  .customer-page .restaurant-hero { min-height:225px }
+  .customer-page .hero-copy { padding:42px 0 64px }
+  .hero-details { max-width:calc(100% - 56px); overflow-wrap:anywhere }
+  .customer-page .menu-shell { width:calc(100% - 32px); padding-bottom:calc(78px + var(--safe-bottom)) }
+  .menu-toolbar { gap:15px; padding:24px 0 14px }
+  .menu-controls { display:grid; grid-template-columns:minmax(0,1fr); gap:10px }
+  .menu-controls .search-box,.table-toolbar .table-search { width:100%; min-width:0; height:46px; border-radius:10px }
+  .menu-controls .diet-controls { display:flex; width:100%; height:auto; border-radius:10px }
+  .menu-controls .diet-controls button { flex:1; min-height:42px; justify-content:center; white-space:nowrap; padding:0 4px }
+  .category-nav { gap:18px; scroll-padding-inline:10px }
+  .customer-page .category-nav button { min-height:46px; font-size:14px }
+  .featured-card .featured-label { left:7px; top:7px; font-size:0; gap:0; padding:6px; border-radius:50% }
+  .featured-info,.dish-name-line { flex-wrap:wrap; gap:5px; min-width:0 }
+  .dish-name-line h4,.featured-info h4 { white-space:normal; line-height:1.2; overflow-wrap:anywhere }
+  .dish-name-line strong,.featured-info strong { font-size:14px }
+  .cart-card .quick-add { min-height:44px; margin-right:0; padding:0 16px }
+  .cart-float { bottom:calc(12px + var(--safe-bottom)); min-height:50px; width:min(420px,92vw) }
+  .customer-footer .footer-powered { display:none }
+  .order-sheet,.dish-details {
+    margin:auto auto 0; width:100%; max-width:100%; max-height:92dvh;
+    border-radius:22px 22px 0 0; padding-bottom:calc(16px + var(--safe-bottom)); overscroll-behavior:contain;
+  }
+  .order-sheet button,.order-ticket button,.auth-form button,.auth-switch button,.dish-details .detail-add { min-height:44px }
+  .cart-row .order-line { flex-wrap:wrap }
+  .cart-row button { min-width:42px }
+  .auth-form-side { min-height:100dvh; padding:0 20px }
+  .auth-form-wrap { padding:90px 0 100px; min-width:0 }
+  .auth-form label,.auth-switch,.auth-form button,.email-code-intro b { font-size:14px; overflow-wrap:anywhere }
+  .auth-form input:not([type=checkbox]) { min-height:48px }
+  .auth-footnote { bottom:calc(12px + var(--safe-bottom)) }
+
+  /* The owner navigation stays within thumb reach. */
+  .dashboard .sidebar {
+    position:fixed; inset:auto 0 0; height:auto; padding:6px 6px calc(6px + var(--safe-bottom));
+    border:0; border-top:1px solid var(--edge); box-shadow:0 -5px 22px #17200e0b;
+  }
+  .sidebar .sidebar-brand,.dashboard .breadcrumb { display:none }
+  .dashboard .side-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); width:100%; gap:3px }
+  .dashboard .side-nav button {
+    flex-direction:column; justify-content:center; gap:5px; padding:0 1px; height:56px;
+    font-size:clamp(10px,2.95vw,13px); border-radius:12px;
+  }
+  .dashboard .side-nav button svg { display:block; width:20px; height:20px }
+  .dashboard .dashboard-main { min-width:0; padding-bottom:calc(76px + var(--safe-bottom)) }
+  .dashboard .dashboard-topbar { height:60px; padding:0 12px; gap:6px }
+  .dashboard .mobile-brand { display:flex; align-items:center; gap:6px; font-weight:700; font-size:14px }
+  .topbar-actions { gap:8px }
+  .dashboard .mobile-logout,.dashboard .view-menu-link { min-height:42px }
+  .dashboard .mobile-logout { width:38px }
+  .dashboard .page-heading :is(.primary-button,.secondary-button),.settings-submit .primary-button,
+  .dish-modal .modal-actions button { min-height:44px; font-size:14px; margin:0 }
+  .dashboard .page-heading { align-items:stretch; flex-direction:column }
+  .dashboard .page-heading p { max-width:none; font-size:14px }
+  .dashboard .menu-summary-strip a,.dashboard .table-footer,.dashboard .table-price,
+  .dashboard .settings-fields label,.dashboard .upload-box b,.dashboard .editor-grid label,
+  .dashboard .check-option,.dashboard .permanent-note p,.dashboard .stat-top { font-size:12px }
+  .dashboard .table-toolbar { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; padding:12px }
+  .table-toolbar .table-tabs { display:flex; justify-content:space-between; width:100% }
+  .table-toolbar .table-tabs button { min-height:44px; flex:1; font-size:13px; white-space:nowrap; padding:0 4px }
+  .table-row .table-category { display:none }
+  .dashboard .table-row .edit-dish { width:40px; height:44px }
+  .dashboard .settings-fields,.dashboard .editor-grid,.dashboard .upload-row { display:grid; grid-template-columns:minmax(0,1fr) }
+  .dashboard :is(.settings-fields,.editor-grid,.upload-row)>* { grid-column:1; min-width:0 }
+  .dashboard .settings-fields input,.dashboard .editor-grid :is(input,select) { min-height:44px; width:100% }
+  .dashboard .editor-options { display:flex; flex-wrap:wrap; gap:12px }
+  .dashboard .modal-backdrop { padding:0; align-items:end }
+  .dashboard .dish-modal { max-height:94dvh; width:100%; overflow:auto; padding-bottom:calc(18px + var(--safe-bottom)) }
+  .dashboard .dish-modal form { min-width:0 }
+  .dashboard .order-ticket { min-width:0; overflow-wrap:anywhere }
+  .dashboard .table-tabs,.dashboard .table-toolbar { height:auto }
+  .dashboard .settings-submit { flex-wrap:wrap }
+  .dashboard .settings-submit>span { max-width:none }
+  .dashboard :is(.stats-grid,.overview-bottom,.settings-layout,.panel,.stat-card) { min-width:0 }
+}
+@media (max-width: 370px) {
+  body { min-width:0 }
+  .customer-page .public-nav { padding-inline:7px; gap:3px }
+  .customer-page .cart-nav button { font-size:12px; padding-inline:6px }
+  .dashboard .view-menu-link svg,.dashboard .mobile-brand .brand-mark { display:none }
+  .table-toolbar .table-tabs button { font-size:12px }
+  .dashboard .stat-card { padding:9px }
+}
+@media (max-width: 760px) and (orientation:landscape) {
+  .dashboard .sidebar,.customer-page .public-nav { padding-inline:max(12px,env(safe-area-inset-left),env(safe-area-inset-right)) }
+  .dashboard .side-nav button { height:40px; flex-direction:row }
+}

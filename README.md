@@ -37,7 +37,7 @@ Registration validates the phone number against national numbering rules. Local 
 
 ## Customer checkout
 
-Open **View menu** from the owner dashboard for a restaurant with available dishes. The root sample menu simulates checkout without saving orders. On the restaurant menu, select **Add to cart**, change quantities, then **Sign in to order**. Customer login uses an email code and a separate session from the owner. Enter a table number and select **Place order**. Payment happens at the restaurant.
+Open **View menu** from the owner dashboard for a restaurant with available dishes. The root sample menu keeps demo receipts for 24 hours without sending tickets to a kitchen. My orders displays the last 50 receipts across restaurants for the signed-in email. On the restaurant menu, select **Add to cart**, change quantities, then **Sign in to order**. Customer login uses an email code and a separate session from the owner. Enter a table number and select **Place order**. Payment happens at the restaurant.
 
 On the dashboard, open **Orders**. Start preparing or decline a new ticket, then mark it ready and served. The customer can follow progress under **My orders**. Both lists refresh every eight seconds while open. Carts stay in the current browser tab by restaurant. The server checks availability and prices and computes the total before saving each ticket.
 
