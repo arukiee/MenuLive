@@ -1,4 +1,5 @@
 import { installOrders } from './orders.js';
+import { currentMenu, periods } from '../shared/meals.js';
 import { randomBytes } from 'node:crypto';
 import express from 'express';
 import { sample } from '../shared/sample.js';
@@ -30,7 +31,11 @@ async function editProfile(menu, data, files) {
 }
 
 async function editDish(menu, data, dish, files) {
-  checkFields(data, ['name', 'description', 'category', 'price', 'veg', 'featured', 'available', 'image']);
+  checkFields(data, ['name', 'description', 'category', 'price', 'veg', 'featured', 'available', 'image', 'meals']);
+  if ('meals' in data && (!Array.isArray(data.meals) || data.meals.length > periods.length ||
+      new Set(data.meals).size !== data.meals.length || data.meals.some(name => !periods.some(p => p.name === name)))) {
+    invalid('Choose valid meal times.');
+  }
   const updated = { description: '', available: true, featured: false, ...dish, ...data };
   updated.name = text(updated.name, 80, 'Dish name', true);
   updated.description = text(updated.description, 400, 'Description');
@@ -71,7 +76,7 @@ function liveMenus(app) {
   return { subscribe, announce };
 }
 
-export function createApp(db, deliver) {
+export function createApp(db, deliver, deliverOffer) {
   const app = express();
   const restaurants = db.collection('restaurants');
   const images = db.collection('images');
@@ -92,15 +97,15 @@ export function createApp(db, deliver) {
   });
   // Up to two base64-encoded 2 MiB uploads (logo and cover) in a profile edit.
   app.use('/api', express.json({ limit: '6mb' }));
-  installAccounts(app, db, deliver);
+  installAccounts(app, db, deliver, deliverOffer);
   installOrders(app, db);
 
   app.get('/api/menus/:slug', async (req, res) => {
     const slug = req.params.slug;
-    if (slug === sample.slug) return res.json(sample);
+    if (slug === sample.slug) return res.json(currentMenu(sample));
     const record = await restaurants.findOne({ _id: slug }, { projection: { menu: 1 } });
     if (!record) invalid('Menu not found.', 404);
-    res.json(record.menu);
+    res.json(currentMenu(record.menu));
   });
 
   app.get('/api/menus/:slug/events', async (req, res) => {

@@ -16,6 +16,9 @@ button.order-btn:hover{background:#263628}
 .order-sheet p,.order-list p{margin:14px 0;color:#606a5e;line-height:1.5}
 .order-sheet input{box-sizing:border-box;display:block;width:100%;font:inherit;font-size:16px;border:1px solid #cdd3c6;padding:12px;border-radius:9px;margin:7px 0 14px}
 .order-sheet form>.order-btn,.order-sheet .continue-menu{width:100%;margin-top:8px}
+.offer-choice{display:flex;align-items:flex-start;gap:12px;padding:14px;background:var(--leaf);border-radius:12px;cursor:pointer;line-height:1.5}
+.order-sheet .offer-choice input{width:20px;height:20px;margin:0;flex:none}
+.offer-choice small{display:block;margin-top:4px}
 .order-line{justify-content:space-between;margin:10px 0}
 .cart-row{border-bottom:1px solid #dddcd4;padding:10px 0}
 .cart-row button{margin:0 3px}

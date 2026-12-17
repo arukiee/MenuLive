@@ -1,3 +1,4 @@
+import { periods, serviceAt, inService } from '../shared/meals.js';
 import { useCart, Orders } from './orders.jsx';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -69,6 +70,8 @@ function App() {
 function CustomerMenu({ slug }) {
   const [menu, setMenu] = useState(null);
   const [category, setCategory] = useState('All');
+  const chooser = React.useRef(null);
+  const categoryBar = React.useRef(null);
   const [diet, setDiet] = useState('All');
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
@@ -79,25 +82,57 @@ function CustomerMenu({ slug }) {
 
   useEffect(() => {
     let active = true;
-    const load = () => request(`/api/menus/${slug}`).then(data => { if (active) { setMenu(data); setCategory(previous => data.categories.includes(previous) ? previous : 'All'); setError(''); } }).catch(err => { if (active) setError(err.message); });
-    load();
-    if (import.meta.env.VITE_POLL_MENU === 'true') {
-      setLive(true);
-      const timer = setInterval(load, 15000);
-      return () => { active = false; clearInterval(timer); };
+    let boundary, stream, timer, version = 0;
+    async function load() {
+      const attempt = ++version;
+      try {
+        const data = await request('/api/menus/' + slug);
+        if (!active || attempt !== version) return;
+        setMenu(data);
+        setCategory(previous => data.categories.includes(previous) ? previous : 'All');
+        setSelected(previous => data.dishes.some(d => d.id === previous) ? previous : '');
+        setError('');
+        setLive(true);
+        clearTimeout(boundary);
+        if (data.service) boundary = setTimeout(load, data.service.refreshIn + 100);
+      } catch (err) {
+        if (active && attempt === version) { setLive(false); setError(err.message); }
+      }
     }
-    const stream = new EventSource(`/api/menus/${slug}/events`);
-    stream.onopen = () => { setLive(true); load(); };
-    stream.onerror = () => setLive(false);
-    stream.onmessage = load;
-    request(`/api/menus/${slug}/views`, { method: 'POST', body: JSON.stringify({}) }).catch(() => {});
-    return () => { active = false; stream.close(); };
+    load();
+    window.addEventListener('focus', load);
+    if (import.meta.env.VITE_POLL_MENU === 'true') {
+      timer = setInterval(load, 15000);
+    } else {
+      stream = new EventSource('/api/menus/' + slug + '/events');
+      stream.onopen = load;
+      stream.onerror = () => setLive(false);
+      stream.onmessage = load;
+    }
+    request('/api/menus/' + slug + '/views', { method: 'POST', body: JSON.stringify({}) }).catch(() => {});
+    return () => {
+      active = false;
+      window.removeEventListener('focus', load);
+      clearInterval(timer);
+      clearTimeout(boundary);
+      stream?.close();
+    };
   }, [slug]);
 
-  const visible = (menu?.dishes || []).filter(dish => (category === 'All' || dish.category === category) &&
+  const matches = (menu?.dishes || []).filter(dish =>
     (diet === 'All' || (diet === 'Veg' ? dish.veg : !dish.veg)) &&
     `${dish.name} ${dish.description} ${dish.category}`.toLowerCase().includes(query.toLowerCase()));
+  const visible = matches.filter(dish => category === 'All' || dish.category === category);
   const featured = visible.filter(dish => dish.available && dish.featured);
+  function chooseCategory(item) {
+    setCategory(item);
+    chooser.current.close();
+    requestAnimationFrame(() => {
+      const bar = categoryBar.current;
+      bar?.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+      bar?.parentElement?.querySelector('.menu-results')?.scrollIntoView({ block: 'start' });
+    });
+  }
   const sections = category === 'All' ? menu?.categories || [] : [category];
 
   function recordDish(dish) {
@@ -129,7 +164,7 @@ function CustomerMenu({ slug }) {
 
     <div className="menu-shell">
       <div className="menu-toolbar">
-        <div className="menu-heading"><span className="eyebrow">MADE FRESH, EVERY DAY</span><h2>The menu<span>.</span></h2></div>
+        <div className="menu-heading"><span className="eyebrow">{menu.service ? menu.service.label + ' IST' : 'MADE FRESH, EVERY DAY'}</span><h2>{menu.service?.name || 'The'} menu<span>.</span></h2></div>
         <div className="menu-controls">
           <label className="search-box"><Search size={17} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Find something delicious" aria-label="Search the menu" />{query && <button className="clear-search" onClick={() => setQuery('')} aria-label="Clear search"><X size={15} /></button>}</label>
           <div className="diet-controls" aria-label="Dietary filter">
@@ -142,10 +177,33 @@ function CustomerMenu({ slug }) {
 
       {menu.offer && <div className="offer-ribbon"><Sparkles size={17} /><span><b>Something special</b> {menu.offer}</span><ArrowUpRight size={16} /></div>}
 
-      <nav className="category-nav" aria-label="Menu categories">
+      <nav ref={categoryBar} className="category-nav" aria-label="Menu categories">
         {['All', ...menu.categories].map(item => <button key={item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)}>{item}</button>)}
         <span className="dish-count">{visible.length} items</span>
       </nav>
+      <div className="menu-results" />
+      <button className="browse-menu" aria-haspopup="dialog" onClick={() => chooser.current.showModal()}>
+        <MenuIcon size={19}/> Menu
+      </button>
+      <dialog className="category-picker" ref={chooser} aria-label="Browse menu"
+        onClick={event => { if (event.target === chooser.current) chooser.current.close(); }}>
+        <div className="picker-body">
+          <div className="picker-heading"><h2>Browse menu</h2>
+            <button aria-label="Close menu" onClick={() => chooser.current.close()}><X size={20}/></button>
+          </div>
+          {['All', ...menu.categories].map(item => {
+            const count = item === 'All' ? matches.length : matches.filter(d => d.category === item).length;
+            if (!count && item !== 'All') return null;
+            return <button key={item} className="picker-row" aria-pressed={category === item}
+              onClick={() => chooseCategory(item)}>
+              {item === 'All' ? 'All dishes' : item}<span>{count}</span>
+            </button>;
+          })}
+          {!matches.length && <button className="picker-row" onClick={() => {
+            setDiet('All'); setQuery(''); chooseCategory('All');
+          }}>Clear filters</button>}
+        </div>
+      </dialog>
 
       {featured.length > 0 && category === 'All' && !query && <section className="featured-section">
         <div className="section-title"><div><span className="eyebrow">A FEW FAVOURITES</span><h3>From our kitchen <Star size={16} fill="currentColor" /></h3></div><span className="section-note">The ones regulars come back for</span></div>
@@ -248,7 +306,8 @@ function OwnerApp() {
   if (!owner) return <AuthScreen mode={authMode} setMode={mode => { setAuthMode(mode); setAuthError(''); }} onEmailSend={sendEmailOtp} onEmailVerify={verifyEmailOtp} error={authError} busy={busy} />;
 
   const dishes = owner.dishes || [];
-  const availableCount = dishes.filter(dish => dish.available).length;
+  const service = serviceAt();
+  const availableCount = dishes.filter(dish => dish.available && inService(dish, service)).length;
   const topDish = dishes.filter(d => owner.stats?.dishes?.[d.id]).sort((a, b) => (owner.stats?.dishes?.[b.id] || 0) - (owner.stats?.dishes?.[a.id] || 0))[0];
   const menuUrl = `${import.meta.env.VITE_PUBLIC_URL || window.location.origin}/m/${owner.slug}`;
 
@@ -407,7 +466,7 @@ function MenuManager({ owner, dishes, save, setDishModal }) {
         <button disabled={!!saving} onClick={() => changeAvailability(last, undo.available, true)}>Undo</button>
       </div>}
       <div className="dish-table"><div className="table-head"><span>DISH</span><span>CATEGORY</span><span>PRICE</span><span>AVAILABILITY</span><span /></div>
-        {shown.map((dish, index) => <div className="table-row" key={dish.id}><div className="table-dish"><DishPhoto dish={dish} index={dishes.indexOf(dish)} /><span><b>{dish.name}</b><small>{dish.veg ? 'Vegetarian' : 'Non-vegetarian'}{dish.featured ? ' · House favourite' : ''}</small></span></div><span className="table-category">{dish.category}</span><strong className="table-price">{money(dish.price)}</strong>
+        {shown.map((dish, index) => <div className="table-row" key={dish.id}><div className="table-dish"><DishPhoto dish={dish} index={dishes.indexOf(dish)} /><span><b>{dish.name}</b><small>{dish.veg ? 'Vegetarian' : 'Non-vegetarian'}{dish.featured ? ' · House favourite' : ''} · {dish.meals?.length ? dish.meals.join(' / ') : 'All day'}</small></span></div><span className="table-category">{dish.category}</span><strong className="table-price">{money(dish.price)}</strong>
           <div className="stock-control">
             <span>{dish.available ? 'Available' : 'Sold out'}</span>
             <button type="button" disabled={!!saving} className={dish.available ? 'stop-sale' : 'resume-sale'}
@@ -493,6 +552,18 @@ function DishEditor({ dish, categories, onClose, onSave, onDelete }) {
   return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><section className="dish-modal" role="dialog" aria-modal="true" aria-labelledby="dish-modal-title"><div className="modal-head"><div><span className="eyebrow">{dish ? 'MAKE IT JUST RIGHT' : 'ADD SOMETHING LOVELY'}</span><h2 id="dish-modal-title">{dish ? 'Edit dish' : 'New dish'}</h2></div><button className="icon-button" onClick={onClose} aria-label="Close"><X size={18} /></button></div>
     <form onSubmit={submit}><label className="photo-upload"><input type="file" accept="image/png,image/jpeg,image/webp" onChange={photo} /><span className="photo-preview">{imagePreview ? <DishPhoto dish={{ image: imagePreview }}/>  : <ImagePlus size={21} />}</span><span><b>{imagePreview ? 'Change dish photo' : 'Add a food photograph'}</b><small>PNG, JPEG or WebP · up to 2 MB</small></span><Upload size={15} /></label>
       <div className="editor-grid"><label>Dish name<input value={form.name} onChange={event => set('name', event.target.value)} maxLength="80" required placeholder="e.g. Wild mushroom risotto" /></label><label>Price (₹)<input type="number" value={form.price} onChange={event => set('price', event.target.value)} min="0" max="999999.99" step="0.01" required placeholder="395" /></label><label>Category<select value={form.category} onChange={event => set('category', event.target.value)}>{categories.map(category => <option key={category}>{category}</option>)}</select></label><label>Description<input value={form.description} onChange={event => set('description', event.target.value)} maxLength="400" placeholder="A few words about what makes it special" /></label></div>
+      <fieldset className="meal-options">
+        <legend>Serving times · IST</legend>
+        <button type="button" aria-pressed={!form.meals?.length} onClick={() => set('meals', [])}>All day</button>
+        {periods.map(({ name, label }) => {
+          const meals = form.meals || [];
+          const selected = meals.includes(name);
+          return <button key={name} type="button" aria-pressed={selected}
+            onClick={() => set('meals', selected ? meals.filter(m => m !== name) : [...meals, name])}>
+            {name}<small>{label}</small>
+          </button>;
+        })}
+      </fieldset>
       <div className="editor-options"><label className="check-option"><input type="checkbox" checked={form.veg} onChange={event => set('veg', event.target.checked)} /><span className="veg-dot" />Vegetarian</label><label className="check-option"><input type="checkbox" checked={form.featured} onChange={event => set('featured', event.target.checked)} /><Star size={15} />House favourite</label><label className="check-option"><input type="checkbox" checked={form.available} onChange={event => set('available', event.target.checked)} /><span className="live-dot" />Available now</label></div>
       {error && <div className="form-error">{error}</div>}
       <div className="modal-actions">{dish && <button type="button" className="delete-button" onClick={remove} disabled={saving}><Trash2 size={15} />Remove dish</button>}<span /><button type="button" className="secondary-button" onClick={onClose}>Cancel</button><button className="primary-button" disabled={saving}>{saving ? 'Saving...' : dish ? 'Save changes' : 'Add to menu'}<ArrowUpRight size={15} /></button></div>

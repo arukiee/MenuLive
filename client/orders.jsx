@@ -84,7 +84,7 @@ function Ticket({ order, money, update }) {
 }
 
 export function Orders({ request, money, slug }) {
-  const url = slug ? '/api/customer/orders' : '/api/owner/orders';
+  const url = slug ? '/api/customer/orders/' + slug : '/api/owner/orders';
   const [orders, setOrders] = useState(null);
   const [error, setError] = useState('');
   const [version, refresh] = useState(0);
@@ -109,7 +109,7 @@ export function Orders({ request, money, slug }) {
     {!slug && <><h2>Orders</h2><small>Active tables first · Refreshes every 8 seconds</small></>}
     {error && <p role="alert">{error}</p>}
     {!orders && !error && <p>Loading orders…</p>}
-    {orders?.length === 0 && <p>No orders yet.</p>}
+    {orders?.length === 0 && <p>{slug ? 'No orders at this café during this visit.' : 'No orders yet.'}</p>}
     <div className="ticket-grid">{orders?.map(order => <Ticket key={order._id} order={order} money={money} update={slug ? null : update}/>)}</div>
   </section>;
 }
@@ -131,6 +131,8 @@ export function useCart(slug, menu, request, money, demo) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [checkout, setCheckout] = useState(false);
+  const [offerOptIn, setOfferOptIn] = useState(false);
+  const [offerStatus, setOfferStatus] = useState('');
   const id = useRef(newId());
   useEffect(() => { request('/api/customer/me').then(r => setUser(r.email)).catch(() => {}); }, []);
   useEffect(() => { try { sessionStorage.setItem(key, JSON.stringify(cart)); } catch {} }, [cart, key]);
@@ -148,14 +150,19 @@ export function useCart(slug, menu, request, money, demo) {
     });
   }
   function show(value) { if (!busy) { setError(''); open(value); } }
-  function login(fromCart) { setCheckout(fromCart); show('Customer login'); }
+  function login(fromCart) {
+    setOfferOptIn(false);
+    setOfferStatus('');
+    setCheckout(fromCart);
+    show('Customer login');
+  }
   async function run(action) {
     setBusy(true); setError('');
     try { await action(); }
     catch (err) { setError(err.message); if (err.message.includes('sign in as a customer')) setUser(''); }
     finally { setBusy(false); }
   }
-  const auth = { intent: 'customer', email };
+  const auth = { intent: 'customer', email, slug, offerOptIn: !!menu?.offer && !demo && offerOptIn };
   function sendCode() {
     return run(async () => { await request('/api/email/send', send(auth)); open('Check your email'); });
   }
@@ -164,6 +171,7 @@ export function useCart(slug, menu, request, money, demo) {
     const code = new FormData(event.currentTarget).get('code');
     run(async () => {
       const result = await request('/api/email/verify', send({ ...auth, code }));
+      setOfferStatus(result.offerStatus || '');
       setUser(result.email); open(checkout ? 'Your cart' : 'My orders');
     });
   }
@@ -184,10 +192,16 @@ export function useCart(slug, menu, request, money, demo) {
     </div>,
     panel: <>
       {!!count && !page && <button className="order-btn cart-float" onClick={() => show('Your cart')}>View cart ({count}) · {money(total)}</button>}
-      {page && <Sheet title={page} close={() => show('')}>
+      {page && <Sheet title={page} close={() => { setOfferStatus(''); show(''); }}>
+        {offerStatus && <p role="status">{offerStatus === 'sent' ? 'Offer emailed separately.' :
+          offerStatus === 'limited' ? 'One offer email per café per day.' : 'Signed in. Offer email unavailable.'}</p>}
         {page === 'Customer login' && <form onSubmit={e => { e.preventDefault(); sendCode(); }}>
           <p>New here? Your first code creates your customer account.</p>
           <label>Email address<input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)}/></label>
+          {!demo && menu.offer && <label className="offer-choice">
+            <input type="checkbox" checked={offerOptIn} disabled={busy} onChange={e => setOfferOptIn(e.target.checked)}/>
+            <span>Email me the current offer from {menu.name} once after sign-in. <small>Optional · One email per day at most</small></span>
+          </label>}
           <button className="order-btn" disabled={busy}>Email me a code</button>
         </form>}
         {page === 'Check your email' && <form onSubmit={verify}>
@@ -198,7 +212,7 @@ export function useCart(slug, menu, request, money, demo) {
           <button type="button" onClick={() => show('Customer login')}>Change email</button>
         </form>}
         {page === 'My orders' && <>
-          <p>{user}</p><button disabled={busy} onClick={() => run(async () => {
+          <p>{menu.name} · Current visit<br/>{user}</p><button disabled={busy} onClick={() => run(async () => {
             await request('/api/customer/logout', send({})); setUser(''); setEmail(''); setCart({}); setTable(''); open('');
           })}>Sign out</button>
           <Orders {...{ slug, request, money }}/>
@@ -206,7 +220,7 @@ export function useCart(slug, menu, request, money, demo) {
         {page === 'Your cart' && (!count ? <p>Your cart is empty. Choose a dish to get started.</p> : <form onSubmit={place}>
           <p>{menu.name}</p>
           {lines.map(({ id, quantity, dish }) => <div key={id} className="cart-row">
-            <b>{dish?.name || 'Removed dish'}</b>
+            <b>{dish?.name || 'No longer on this menu'}</b>
             <div className="order-line">
               <span>{dish?.available ? money(dish.price * quantity) : 'Unavailable'}</span>
               <div><button disabled={busy} type="button" aria-label="Decrease quantity" onClick={() => change(id, -1)}>−</button>
@@ -215,12 +229,12 @@ export function useCart(slug, menu, request, money, demo) {
             </div>
           </div>)}
           <div className="order-line"><b>Total</b><b>{money(total)}</b></div>
-          <p>{demo ? 'Demo only · Receipt saved for 24 hours. No order goes to a restaurant.' : 'Dine in · Pay at the restaurant'}</p>
+          <p>{demo ? 'Demo only · Receipt available during this visit. No order goes to a restaurant.' : 'Dine in · Pay at the restaurant'}</p>
           {user && <label>Table number<input required maxLength={30} value={table} onChange={e => { setTable(e.target.value); id.current = newId(); }}/></label>}
           <button className="order-btn" disabled={busy || lines.some(l => !l.dish?.available)}>{!user ? 'Sign in to order' : demo ? 'Place demo order' : 'Place order'}</button>
         </form>)}
         {['Order placed', 'Demo complete'].includes(page) && <>
-          <p>{demo ? 'Demo receipt saved for 24 hours. No order was sent to a restaurant.' : 'Your restaurant received the order. Check My orders for updates.'}</p>
+          <p>{demo ? 'Demo receipt saved for this visit. No order was sent to a restaurant.' : 'Your restaurant received the order. Check My orders for updates.'}</p>
           <Ticket order={receipt} money={money}/>
           <button className="order-btn" onClick={() => show('My orders')}>View my orders</button>
         </>}

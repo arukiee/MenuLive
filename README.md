@@ -35,9 +35,17 @@ Registration validates the phone number against national numbering rules. Local 
 4. Under **Restaurant**, update the cover, logo, tagline, location or offer. Categories are separated by commas. Move dishes out of a category before removing it.
 5. Download the QR image. The path stays the same when the name or dishes change. Reload Overview to see aggregate visits and dish opens.
 
+## Meal schedules
+
+In Your menu, edit a dish and choose All day or one or more serving periods. Breakfast runs from 7 am to 11 am, lunch from 11 am to 4 pm and dinner from 4 pm to midnight (India time). Only all-day dishes appear overnight. Existing items default to All day. The server checks the schedule again at checkout. Sold-out items cannot be ordered during any period.
+
+## Optional offers
+
+When a restaurant has an active offer, customers can request a separate one-time email during login. The option starts unchecked. The server verifies the code before sending and limits promotional email to one per café and email address per India calendar day. No ongoing subscription is created.
+
 ## Customer checkout
 
-Open **View menu** from the owner dashboard for a restaurant with available dishes. The root sample menu keeps demo receipts for 24 hours without sending tickets to a kitchen. My orders displays the last 50 receipts across restaurants for the signed-in email. On the restaurant menu, select **Add to cart**, change quantities, then **Sign in to order**. Customer login uses an email code and a separate session from the owner. Enter a table number and select **Place order**. Payment happens at the restaurant.
+Open **View menu** from the owner dashboard for a restaurant with available dishes. The root sample menu keeps demo receipts for 24 hours without sending tickets to a kitchen. My orders shows only orders placed during the current login at the current restaurant. Signing out clears the customer view. Restaurant tickets remain available. On the restaurant menu, select **Add to cart**, change quantities, then **Sign in to order**. Customer login uses an email code and a separate session from the owner. Enter a table number and select **Place order**. Payment happens at the restaurant.
 
 On the dashboard, open **Orders**. Start preparing or decline a new ticket, then mark it ready and served. The customer can follow progress under **My orders**. Both lists refresh every eight seconds while open. Carts stay in the current browser tab by restaurant. The server checks availability and prices and computes the total before saving each ticket.
 
@@ -68,7 +76,7 @@ The default address 127.0.0.1 works only on the computer running the server. For
 
 ## Verification and limitations
 
-Run `npm test` for eight integration tests against a temporary MongoDB database. They cover logout, email OTP registration and login, account isolation, dish changes, stable menu URLs, category constraints, invalid uploads private analytics, checkout and order status changes. A simulated inbox captures codes without sending email. Follow the demo above to check live updates in two browser windows.
+Run `npm test` for ten integration tests against a temporary MongoDB database. They cover logout, email OTP registration and login, account isolation, dish changes, stable menu URLs, category constraints, invalid uploads private analytics, checkout and order status changes. A simulated inbox captures codes without sending email. Follow the demo above to check live updates in two browser windows.
 
 Views count opens, including repeats. Peak browsing hours use Indian Standard Time. The local server distributes events in one Node process. The Vercel build polls the menu every 15 seconds. Multiple servers would need a shared message system. Each owner manages one restaurant with up to 200 dishes. Online payments and scheduled menus are outside the current version.
 

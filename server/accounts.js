@@ -1,5 +1,5 @@
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
-import { sendEmailCode } from './email.js';
+import { sendEmailCode, sendOffer } from './email.js';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { sample } from '../shared/sample.js';
 
@@ -53,7 +53,7 @@ function blankMenu(name, useSample) {
   };
 }
 
-export function installAccounts(app, db, deliver = sendEmailCode) {
+export function installAccounts(app, db, deliver = sendEmailCode, deliverOffer = sendOffer) {
   const restaurants = db.collection('restaurants');
   const sessions = db.collection('sessions');
   const attempts = new Map();
@@ -110,6 +110,9 @@ export function installAccounts(app, db, deliver = sendEmailCode) {
     const email = emailAddress(req.body?.email);
     if (!['register', 'login', 'customer'].includes(intent)) invalid('Choose sign in or create account.');
     const challenge = { intent, attempts: 0 };
+    if (intent === 'customer' && req.body.offerOptIn === true) {
+      challenge.offerSlug = text(req.body.slug, 120, 'Restaurant', true);
+    }
     if (intent === 'register') {
       if (typeof sample !== 'boolean') invalid('Invalid menu option.');
       challenge.phone = phoneNumber(req.body.phone);
@@ -159,7 +162,26 @@ export function installAccounts(app, db, deliver = sendEmailCode) {
       if (previous) await sessions.deleteOne({ _id: previous, email: { $exists: true } });
       await sessions.insertOne({ _id: hash(token), email, expiresAt: new Date(Date.now() + lifetime) });
       res.cookie('menuCustomer', token, { ...cookie, secure: req.secure, maxAge: lifetime });
-      return res.json({ email });
+      let offerStatus;
+      if (challenge.offerSlug && req.body.offerOptIn === true && req.body.slug === challenge.offerSlug) {
+        offerStatus = 'unavailable';
+        try {
+          const record = await restaurants.findOne({ _id: challenge.offerSlug },
+            { projection: { 'menu.name': 1, 'menu.offer': 1, 'menu.slug': 1 } });
+          if (record?.menu.offer?.trim()) {
+            const day = Math.floor((Date.now() + 330 * 60000) / 86400000);
+            const key = 'offer:' + hash(JSON.stringify([email, challenge.offerSlug, day]));
+            const reservation = await sendLimits.updateOne({ _id: key }, {
+              $setOnInsert: { expiresAt: new Date(Date.now() + 86400000) },
+            }, { upsert: true });
+            if (reservation.upsertedCount) {
+              await deliverOffer(email, record.menu);
+              offerStatus = 'sent';
+            } else offerStatus = 'limited';
+          }
+        } catch { /* A failed promotion must never prevent sign-in. */ }
+      }
+      return res.json({ email, offerStatus });
     }
     if (intent === 'login') {
       const owner = await restaurants.findOne({ email }, { projection: { _id: 1 } });
@@ -186,6 +208,7 @@ export function installAccounts(app, db, deliver = sendEmailCode) {
     const id = sessionId(req, true);
     const session = id && await sessions.findOne({ _id: id, expiresAt: { $gt: new Date() } });
     req.customer = session?.email;
+    if (req.customer) req.visit = hash('orders:' + session._id);
     if (req.path !== '/me' && !req.customer) invalid('Please sign in as a customer.', 401);
     next();
   });

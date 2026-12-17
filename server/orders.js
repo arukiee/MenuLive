@@ -1,5 +1,6 @@
 import { invalid, text } from './accounts.js';
 import { sample } from '../shared/sample.js';
+import { inService, serviceAt } from '../shared/meals.js';
 
 export function installOrders(app, db) {
   const orders = db.collection('orders');
@@ -7,8 +8,8 @@ export function installOrders(app, db) {
   let indexes;
   const ready = () => indexes ??= Promise.all([
     orders.createIndex({ slug: 1, createdAt: -1 }),
-    orders.createIndex({ email: 1, slug: 1, createdAt: -1 }),
-    orders.createIndex({ email: 1, createdAt: -1 }),
+    orders.createIndex({ visit: 1, slug: 1, createdAt: -1 }),
+
     orders.createIndex({ demoExpiresAt: 1 }, { expireAfterSeconds: 0 }),
   ]);
 
@@ -20,16 +21,17 @@ export function installOrders(app, db) {
     const seat = text(table, 30, 'Table number', true);
     const email = req.customer;
     await ready();
-    const previous = await orders.findOne({ _id: id, email, slug });
+    const previous = await orders.findOne({ _id: id, email, slug, visit: req.visit }, { projection: { visit: 0 } });
     if (previous) return res.json(previous);
     const demo = slug === sample.slug;
     const menu = demo ? sample : (await restaurants.findOne({ _id: slug }, { projection: { menu: 1 } }))?.menu;
     if (!menu) invalid('Restaurant not found.', 404);
     const seen = new Set();
+    const service = serviceAt();
     let total = 0;
     const lines = items.map(item => {
       const dish = menu.dishes.find(d => d.id === item?.id);
-      if (!dish?.available || item.price !== dish.price) invalid('The menu changed. Review your cart.', 409);
+      if (!dish?.available || !inService(dish, service) || item.price !== dish.price) invalid('The menu changed. Review your cart.', 409);
       if (seen.has(dish.id) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) {
         invalid('Choose 1–20 portions per dish.');
       }
@@ -41,34 +43,27 @@ export function installOrders(app, db) {
       createdAt: new Date(), status: demo ? 'Demo' : 'Placed' };
     order.restaurantName = menu.name;
     if (demo) order.demoExpiresAt = new Date(Date.now() + 86400000);
-    try { await orders.insertOne(order); }
+    try { await orders.insertOne({ ...order, visit: req.visit }); }
     catch (err) {
       if (err.code !== 11000) throw err;
-      const existing = await orders.findOne({ _id: id, email, slug });
+      const existing = await orders.findOne({ _id: id, email, slug, visit: req.visit }, { projection: { visit: 0 } });
       if (!existing) invalid('Order ID unavailable.', 409);
       return res.json(existing);
     }
     res.status(201).json(order);
   });
 
-  app.get(['/api/customer/orders', '/api/customer/orders/:slug'], async (req, res) => {
+  app.get('/api/customer/orders/:slug', async (req, res) => {
     await ready();
-    const filter = { email: req.customer };
-    if (req.params.slug) filter.slug = req.params.slug;
-    const history = await orders.find(filter, { projection: { email: 0 } })
-      .sort({ createdAt: -1 }).limit(50).toArray();
-    const missing = [...new Set(history.filter(o => !o.restaurantName).map(o => o.slug))];
-    if (missing.length) {
-      const names = await restaurants.find({ _id: { $in: missing } }, { projection: { 'menu.name': 1 } }).toArray();
-      for (const order of history) order.restaurantName ??= names.find(r => r._id === order.slug)?.menu.name;
-    }
-    res.json(history);
+    const filter = { email: req.customer, visit: req.visit, slug: req.params.slug };
+    res.json(await orders.find(filter, { projection: { email: 0, visit: 0 } })
+      .sort({ createdAt: -1 }).toArray());
   });
   app.get('/api/owner/orders', async (req, res) => {
     await ready();
     const slug = req.restaurant._id;
     const active = ['Placed', 'Preparing', 'Ready'];
-    const list = statuses => orders.find({ slug, status: { $in: statuses } }, { projection: { email: 0 } })
+    const list = statuses => orders.find({ slug, status: { $in: statuses } }, { projection: { email: 0, visit: 0 } })
       .sort({ createdAt: -1 });
     res.json([...(await list(active).toArray()), ...(await list(['Served', 'Declined']).limit(30).toArray())]);
   });

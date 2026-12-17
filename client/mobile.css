@@ -1,3 +1,35 @@
+.menu-results { scroll-margin-top:64px }
+.customer-page .browse-menu {
+  position:fixed; right:max(18px,calc((100vw - 1200px)/2)); bottom:calc(22px + env(safe-area-inset-bottom));
+  z-index:16; display:flex; align-items:center; gap:9px; min-height:48px; padding:0 21px;
+  background:#30451f; border:1px solid #a4bc76; border-radius:32px; color:#fffef5!important;
+  box-shadow:0 5px 20px #14240c38; font-size:15px; font-weight:600; cursor:pointer;
+}
+.customer-page .browse-menu:hover { background:#486526 }
+.category-picker {
+  padding:0; width:min(380px,94vw); max-height:75dvh; margin:auto; border:1px solid var(--edge);
+  border-radius:22px; color:var(--ink); background:var(--paper); overscroll-behavior:contain;
+}
+.category-picker::backdrop { background:#0b160acc }
+.customer-page .category-picker:not([open]) { display:none }
+.customer-page .category-picker[open] { box-shadow:0 18px 70px #0003; outline:none }
+.picker-body { padding:0 18px 18px }
+.picker-heading,.picker-row { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.picker-heading { position:sticky; top:0; padding:12px 0; background:var(--paper) }
+.picker-heading h2 { font:500 24px var(--serif); margin:0 }
+.picker-heading button { width:44px; height:44px; border:0; border-radius:50%; background:var(--leaf); cursor:pointer }
+.picker-row {
+  width:100%; min-height:52px; padding:10px 14px; border:0; border-radius:12px; background:transparent;
+  text-align:left; font-weight:600; font-size:16px; cursor:pointer; overflow-wrap:anywhere;
+}
+.picker-row span { font-size:14px; font-variant-numeric:tabular-nums }
+.picker-row:hover,.picker-row[aria-pressed=true] { background:var(--leaf); color:var(--accent)!important }
+.customer-page .menu-shell { padding-bottom:96px }
+@media(max-width:760px) {
+  .customer-page:has(.cart-float) .browse-menu { bottom:calc(74px + var(--safe-bottom)) }
+  .customer-page:has(.cart-float) .menu-shell { padding-bottom:calc(140px + var(--safe-bottom)) }
+  .category-picker { margin:auto auto calc(16px + var(--safe-bottom)) }
+}
 /* Phone layouts shared by both palettes. */
 @media (max-width: 760px) {
   body { --safe-bottom: env(safe-area-inset-bottom, 0px); }
