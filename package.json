@@ -7,6 +7,8 @@
     "node": ">=22.13"
   },
   "scripts": {
+    "dev": "vite client",
+    "preview": "vite preview client",
     "build": "vite build client",
     "start": "npm run build && node --env-file-if-exists=.env server/start.js",
     "test": "node --test --test-concurrency=1"

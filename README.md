@@ -25,7 +25,7 @@ Copy .env.example to .env if you do not already have one. Set SMTP_USER to the s
 
 For a local walkthrough without email, leave both sender credentials blank and set OTP_CONSOLE=true on 127.0.0.1 with a temporary database. Read the code in the server terminal. Never enable this option with real accounts. Production requires SMTP.
 
-Registration validates the phone number against national numbering rules. Local numbers default to India. Use an international prefix elsewhere. Only email ownership is verified. Codes expire after five minutes or five attempts. Resending replaces the previous code. Challenges are stored in one Node process and expire on restart.
+Registration validates the phone number against national numbering rules. Local numbers default to India. Use an international prefix elsewhere. Only email ownership is verified. Codes expire after five minutes or five attempts. Resending replaces the previous code. MongoDB stores expiring code hashes and send limits across function instances.
 
 ## Demo
 
@@ -70,7 +70,7 @@ The default address 127.0.0.1 works only on the computer running the server. For
 
 Run `npm test` for eight integration tests against a temporary MongoDB database. They cover logout, email OTP registration and login, account isolation, dish changes, stable menu URLs, category constraints, invalid uploads private analytics, checkout and order status changes. A simulated inbox captures codes without sending email. Follow the demo above to check live updates in two browser windows.
 
-Views count opens, including repeats. Peak browsing hours use Indian Standard Time. Events are distributed in one Node process. Multiple servers would need a shared message system. Each owner manages one restaurant with up to 200 dishes. Online payments and scheduled menus are outside the current version.
+Views count opens, including repeats. Peak browsing hours use Indian Standard Time. The local server distributes events in one Node process. The Vercel build polls the menu every 15 seconds. Multiple servers would need a shared message system. Each owner manages one restaurant with up to 200 dishes. Online payments and scheduled menus are outside the current version.
 
 ## AI development experience
 

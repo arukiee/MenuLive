@@ -6,3 +6,5 @@ client/dist/
 .local/
 *.log
 .DS_Store
+
+.vercel/

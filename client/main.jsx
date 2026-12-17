@@ -65,6 +65,11 @@ function CustomerMenu({ slug }) {
     let active = true;
     const load = () => request(`/api/menus/${slug}`).then(data => { if (active) { setMenu(data); setCategory(previous => data.categories.includes(previous) ? previous : 'All'); setError(''); } }).catch(err => { if (active) setError(err.message); });
     load();
+    if (import.meta.env.VITE_POLL_MENU === 'true') {
+      setLive(true);
+      const timer = setInterval(load, 15000);
+      return () => { active = false; clearInterval(timer); };
+    }
     const stream = new EventSource(`/api/menus/${slug}/events`);
     stream.onopen = () => { setLive(true); load(); };
     stream.onerror = () => setLive(false);

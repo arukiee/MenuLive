@@ -1,6 +1,6 @@
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
 import { sendEmailCode } from './email.js';
-import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { sample } from '../shared/sample.js';
 
 const hash = token => createHash('sha256').update(token).digest('hex');
@@ -58,7 +58,8 @@ export function installAccounts(app, db, deliver = sendEmailCode) {
   const sessions = db.collection('sessions');
   const attempts = new Map();
 
-  const sendLimits = new Map();
+  const sendLimits = db.collection('sendLimits');
+  const codes = db.collection('emailCodes');
   let indexes;
 
   function ensureIndexes() {
@@ -72,6 +73,8 @@ export function installAccounts(app, db, deliver = sendEmailCode) {
       await Promise.all([
         restaurants.createIndex({ email: 1 }, { unique: true, sparse: true }),
         restaurants.createIndex({ phone: 1 }, { unique: true, sparse: true }),
+        codes.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+        sendLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
         sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       ]);
     })();
@@ -101,7 +104,7 @@ export function installAccounts(app, db, deliver = sendEmailCode) {
   }
 
 
-  const codes = new Map();
+
   app.post('/api/email/send', limit, async (req, res) => {
     const { intent, name, sample = false } = req.body ?? {};
     const email = emailAddress(req.body?.email);
@@ -114,25 +117,26 @@ export function installAccounts(app, db, deliver = sendEmailCode) {
       challenge.sample = sample;
     }
     const now = Date.now();
-    for (const [key, item] of sendLimits) if (item.until <= now) sendLimits.delete(key);
-    for (const [key, item] of codes) if (item.expiresAt <= now) codes.delete(key);
-    for (const [key, max] of [[req.ip, 20], [email, 3]]) {
-      const rate = sendLimits.get(key) ?? { count: 0, until: now + 600_000 };
-      if (++rate.count > max) invalid('Too many requests. Try again in ten minutes.', 429);
-      sendLimits.set(key, rate);
-    }
     await ensureIndexes();
+    for (const [key, max] of [[req.ip, 20], [email, 3]]) {
+      const rate = await sendLimits.findOneAndUpdate(
+        { _id: hash(key) + ':' + Math.floor(now / 600000) },
+        { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date(now + 600000) } },
+        { upsert: true, returnDocument: 'after' });
+      if (rate.count > max) invalid('Too many requests. Try again in ten minutes.', 429);
+    }
     const existing = await restaurants.findOne({ email }, { projection: { _id: 1 } });
     if (intent === 'login' && !existing) return res.json({ ok: true });
     if (intent === 'register' && existing) invalid('Email already registered. Please sign in.', 409);
     const code = String(randomInt(100000, 1000000));
     challenge.hash = hash(code);
-    challenge.expiresAt = now + 300_000;
-    codes.set(email, challenge);
+    challenge.expiresAt = new Date(now + 300_000);
+    const _id = hash(email + intent);
+    await codes.replaceOne({ _id }, challenge, { upsert: true });
     try {
       await deliver(email, code);
     } catch {
-      if (codes.get(email) === challenge) codes.delete(email);
+      await codes.deleteOne({ _id, hash: challenge.hash });
       invalid('Email delivery unavailable. Check the server mail settings.', 503);
     }
     res.json({ ok: true });
@@ -141,16 +145,14 @@ export function installAccounts(app, db, deliver = sendEmailCode) {
   app.post('/api/email/verify', limit, async (req, res) => {
     const email = emailAddress(req.body?.email);
     const { intent, code } = req.body;
-    const challenge = codes.get(email);
-    if (!challenge || challenge.intent !== intent || challenge.expiresAt <= Date.now()) {
+    if (!['login', 'customer', 'register'].includes(intent)) invalid('Invalid verification request.');
+    const filter = { _id: hash(email + intent), intent, attempts: { $lt: 5 }, expiresAt: { $gt: new Date(Date.now()) } };
+    const digest = typeof code === 'string' && /^[0-9]{6}$/.test(code) ? hash(code) : '';
+    const challenge = await codes.findOneAndDelete({ ...filter, hash: digest });
+    if (!challenge) {
+      await codes.updateOne({ ...filter, hash: { $ne: digest } }, { $inc: { attempts: 1 } });
       invalid('Invalid or expired code. Request a new one.', 401);
     }
-    if (++challenge.attempts >= 5) codes.delete(email);
-    if (typeof code !== 'string' || !/^[0-9]{6}$/.test(code) ||
-        !timingSafeEqual(Buffer.from(challenge.hash), Buffer.from(hash(code)))) {
-      invalid('Invalid or expired code.', 401);
-    }
-    codes.delete(email);
     if (intent === 'customer') {
       const token = randomBytes(32).toString('hex');
       const previous = sessionId(req, true);
