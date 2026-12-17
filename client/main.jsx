@@ -16,6 +16,7 @@ import './styles.css';
 import './details.css';
 import './theme.css';
 import './mobile.css';
+import './menu.css';
 
 const sampleSlug = 'olive-table';
 const samplePhotos = [
@@ -56,10 +57,15 @@ function ThemeButton() {
     document.querySelector('meta[name="theme-color"]').content = dark ? '#182014' : '#ebefd9';
   }, [dark]);
   const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
-  return <button type="button" className="theme-switch" aria-label={label} title={label} onClick={() => {
+  return <button type="button" className="theme-switch" role="switch" aria-checked={dark}
+    aria-label="Dark mode" title={label} onClick={() => {
     try { localStorage.setItem('menulive-theme', dark ? 'light' : 'dark'); } catch {}
     setDark(!dark);
-  }}>{dark ? <Sun size={18}/> : <Moon size={18}/>}</button>;
+  }}>
+    <span className="theme-track" aria-hidden="true">
+      <Sun size={16}/><Moon size={16}/>
+    </span>
+  </button>;
 }
 
 function App() {
@@ -168,10 +174,10 @@ function CustomerMenu({ slug }) {
         <div className="menu-heading"><span className="eyebrow">{menu.service ? menu.service.label + ' IST' : 'MADE FRESH, EVERY DAY'}</span><h2>{menu.service?.name || 'The'} menu<span>.</span></h2></div>
         <div className="menu-controls">
           <label className="search-box"><Search size={17} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Find something delicious" aria-label="Search the menu" />{query && <button className="clear-search" onClick={() => setQuery('')} aria-label="Clear search"><X size={15} /></button>}</label>
-          <div className="diet-controls" aria-label="Dietary filter">
-            <button className={diet === 'All' ? 'selected' : ''} onClick={() => setDiet('All')}>All</button>
-            <button className={diet === 'Veg' ? 'selected' : ''} onClick={() => setDiet('Veg')}><span className="veg-dot" /> Veg</button>
-            <button className={diet === 'Non-veg' ? 'selected' : ''} onClick={() => setDiet('Non-veg')}><span className="nonveg-dot" /> Non-veg</button>
+          <div className="diet-controls" role="group" aria-label="Dietary filter">
+            <button aria-pressed={diet === 'All'} className={diet === 'All' ? 'selected' : ''} onClick={() => setDiet('All')}>All</button>
+            <button aria-pressed={diet === 'Veg'} className={diet === 'Veg' ? 'selected' : ''} onClick={() => setDiet('Veg')}><span className="veg-dot" /> Veg</button>
+            <button aria-pressed={diet === 'Non-veg'} className={diet === 'Non-veg' ? 'selected' : ''} onClick={() => setDiet('Non-veg')}><span className="nonveg-dot" /> Non-veg</button>
           </div>
         </div>
       </div>
@@ -179,7 +185,7 @@ function CustomerMenu({ slug }) {
       {menu.offer && <div className="offer-ribbon"><Sparkles size={17} /><span><b>Something special</b> {menu.offer}</span><ArrowUpRight size={16} /></div>}
 
       <nav ref={categoryBar} className="category-nav" aria-label="Menu categories">
-        {['All', ...menu.categories].map(item => <button key={item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)}>{item}</button>)}
+        {['All', ...menu.categories].map(item => <button key={item} aria-pressed={category === item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)}>{item}</button>)}
         <span className="dish-count">{visible.length} items</span>
       </nav>
       <div className="menu-results" />
@@ -222,13 +228,13 @@ function CustomerMenu({ slug }) {
         const dishes = visible.filter(dish => dish.category === section);
         if (!dishes.length) return null;
         return <section className="category-section" key={section}>
-          <div className="section-title"><div><span className="eyebrow">{String(menu.categories.indexOf(section) + 1).padStart(2, '0')} / MENU</span><h3>{section}</h3></div><span className="section-note">{String(dishes.length).padStart(2, '0')} dishes</span></div>
+          <div className="section-title"><div><span className="eyebrow">{String(menu.categories.indexOf(section) + 1).padStart(2, '0')} / MENU</span><h3>{section}</h3></div><span className="section-note">{dishes.length} {dishes.length === 1 ? 'dish' : 'dishes'}</span></div>
           <div className="dish-grid">{dishes.map(dish => {
             const index = menu.dishes.indexOf(dish);
             return <div className="cart-card" key={dish.id}><button className={`dish-card ${dish.available ? '' : 'sold-out'}`} key={dish.id} onClick={() => recordDish(dish)}>
               <div className="dish-image-wrap"><DishPhoto dish={dish} index={index} /><span className={`diet-marker ${dish.veg ? 'vegetarian' : 'meat'}`} title={dish.veg ? 'Vegetarian' : 'Non-vegetarian'}><i /></span></div>
               <div className="dish-card-copy"><div className="dish-name-line"><h4>{dish.name}</h4><strong>{dish.available ? money(dish.price) : 'Sold out'}</strong></div><p>{dish.description}</p></div>
-            </button>{dish.available && <button className="quick-add" onClick={() => cart.add(dish)}>+ Add to cart</button>}</div>;
+            </button>{dish.available && <button className="quick-add" aria-label={'Add to cart: ' + dish.name} onClick={() => cart.add(dish)}>+ Add to cart</button>}</div>;
           })}</div>
         </section>;
       })}
@@ -317,10 +323,10 @@ function OwnerApp() {
       <a className="brand-lockup sidebar-brand" href="/owner"><span className="brand-mark">m</span><span>MenuLive</span></a>
       <div className="side-label">WORKSPACE</div>
       <nav className="side-nav" aria-label="Restaurant workspace">
-        <button className={tab === 'overview' ? 'active' : ''} onClick={() => setTab('overview')}><BarChart3 size={17} />Overview</button>
-        <button className={tab === 'menu' ? 'active' : ''} onClick={() => setTab('menu')}><UtensilsCrossed size={17} />Your menu <span className="nav-count">{dishes.length}</span></button>
-        <button className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}><ShoppingBag size={17}/>Orders</button>
-        <button className={tab === 'restaurant' ? 'active' : ''} onClick={() => setTab('restaurant')}><Settings2 size={17} />Restaurant</button>
+        <button aria-current={tab === 'overview' ? 'page' : undefined} className={tab === 'overview' ? 'active' : ''} onClick={() => setTab('overview')}><BarChart3 size={17} />Overview</button>
+        <button aria-current={tab === 'menu' ? 'page' : undefined} className={tab === 'menu' ? 'active' : ''} onClick={() => setTab('menu')}><UtensilsCrossed size={17} />Your menu <span className="nav-count">{dishes.length}</span></button>
+        <button aria-current={tab === 'orders' ? 'page' : undefined} className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}><ShoppingBag size={17}/>Orders</button>
+        <button aria-current={tab === 'restaurant' ? 'page' : undefined} className={tab === 'restaurant' ? 'active' : ''} onClick={() => setTab('restaurant')}><Settings2 size={17} />Restaurant</button>
       </nav>
       <div className="side-bottom">
         <div className="side-live"><span className="live-dot" /><div><b>Menu is live</b><span>Changes appear instantly</span></div></div>
@@ -457,18 +463,26 @@ function MenuManager({ owner, dishes, save, setDishModal }) {
   }
   const last = dishes.find(d => d.id === undo?.id && d.available !== undo.available);
   const [search, setSearch] = useState('');
+  const stocked = dishes.filter(dish => dish.available).length;
+  const filters = [['All dishes', dishes.length], ['Available', stocked], ['Sold out', dishes.length - stocked]];
   const shown = dishes.filter(dish => (filter === 'All dishes' || (filter === 'Available' ? dish.available : !dish.available)) && `${dish.name} ${dish.category}`.toLowerCase().includes(search.toLowerCase()));
   return <>
-    <div className="page-heading"><div><span className="eyebrow">YOUR FOOD, YOUR WAY</span><h1>Your menu<span>.</span></h1><p>Mark a dish sold out to stop new orders. Make it available again anytime.</p></div><button className="primary-button" onClick={() => setDishModal('new')}><Plus size={17} />Add a dish</button></div>
+    <div className="page-heading"><div><span className="eyebrow">MENU MANAGEMENT</span><h1>Your menu<span>.</span></h1><p>Manage dishes, prices and availability.</p></div><button className="primary-button" onClick={() => setDishModal('new')}><Plus size={17} />Add a dish</button></div>
     <div className="menu-summary-strip"><div><span className="live-dot" /><b>Live menu</b><span>Customers see changes on their next menu refresh</span></div><a href={`/m/${owner.slug}`} target="_blank" rel="noreferrer">View public menu <ArrowUpRight size={14} /></a></div>
-    <section className="panel menu-table-panel"><div className="table-toolbar"><div className="table-tabs">{['All dishes', 'Available', 'Sold out'].map(item => <button key={item} className={filter === item ? 'active' : ''} onClick={() => setFilter(item)}>{item}</button>)}</div><label className="table-search"><Search size={15} /><input placeholder="Search dishes" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
+    <section className="panel menu-table-panel"><div className="table-toolbar"><div className="table-tabs" role="group" aria-label="Dish availability">
+        {filters.map(([item, count]) => (
+          <button key={item} aria-pressed={filter === item} className={filter === item ? 'active' : ''} onClick={() => setFilter(item)}>
+            {item} <span>{count}</span>
+          </button>
+        ))}
+      </div><label className="table-search"><Search size={15} /><input placeholder="Search dishes" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
       {last && <div className="availability-undo" role="status">
         <span>{last.name} · {last.available ? 'Available' : 'Sold out'}</span>
         <button disabled={!!saving} onClick={() => changeAvailability(last, undo.available, true)}>Undo</button>
       </div>}
       <div className="dish-table"><div className="table-head"><span>DISH</span><span>CATEGORY</span><span>PRICE</span><span>AVAILABILITY</span><span /></div>
         {shown.map((dish, index) => <div className="table-row" key={dish.id}><div className="table-dish"><DishPhoto dish={dish} index={dishes.indexOf(dish)} /><span><b>{dish.name}</b><small>{dish.veg ? 'Vegetarian' : 'Non-vegetarian'}{dish.featured ? ' · House favourite' : ''} · {dish.meals?.length ? dish.meals.join(' / ') : 'All day'}</small></span></div><span className="table-category">{dish.category}</span><strong className="table-price">{money(dish.price)}</strong>
-          <div className="stock-control">
+          <div className="stock-control" data-available={dish.available}>
             <span>{dish.available ? 'Available' : 'Sold out'}</span>
             <button type="button" disabled={!!saving} className={dish.available ? 'stop-sale' : 'resume-sale'}
               aria-label={(dish.available ? 'Mark sold out' : 'Make available') + ' – ' + dish.name}

@@ -242,9 +242,9 @@ export function useCart(slug, menu, request, money, demo) {
             <b>{dish?.name || 'No longer on this menu'}</b>
             <div className="order-line">
               <span>{dish?.available ? money(dish.price * quantity) : 'Unavailable'}</span>
-              <div><button disabled={busy} type="button" aria-label="Decrease quantity" onClick={() => change(id, -1)}>−</button>
-              {quantity}<button type="button" disabled={busy || !dish?.available || quantity >= 20} aria-label="Increase quantity" onClick={() => change(id, 1)}>+</button>
-              <button disabled={busy} type="button" onClick={() => change(id, -quantity)}>Remove</button></div>
+              <div><button disabled={busy} type="button" aria-label={'Decrease quantity for ' + (dish?.name || 'unavailable dish')} onClick={() => change(id, -1)}>−</button>
+              {quantity}<button type="button" disabled={busy || !dish?.available || quantity >= 20} aria-label={'Increase quantity for ' + (dish?.name || 'unavailable dish')} onClick={() => change(id, 1)}>+</button>
+              <button disabled={busy} type="button" aria-label={'Remove ' + (dish?.name || 'unavailable dish') + ' from cart'} onClick={() => change(id, -quantity)}>Remove</button></div>
             </div>
           </div>)}
           <div className="order-line"><b>Total</b><b>{money(total)}</b></div>

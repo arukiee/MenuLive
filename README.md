@@ -82,10 +82,10 @@ Views count opens, including repeats. Peak browsing hours use Indian Standard Ti
 
 ## AI development experience
 
-Codex assisted with implementation and testing and operated the [Code0 extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) in VS Code for a three-part review. Code0 suggested regression cases. The results below come from running [the integration suite](server/api.test.js) against Express and MongoDB. The sample photography uses generated images.
+The [Code0 extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) in VS Code reviewed checkout and accessibility, then wrote tests for the meal schedule. Codex assisted with implementation, an earlier three-part regression review, and independent verification. The sample photography uses generated images.
 
-| Review | Code0 suggestion | Independent check and outcome |
+| Activity | Code0 contribution | Independent check and outcome |
 | --- | --- | --- |
-| One-time codes | Check both replay and the five-minute expiry. | Extended the replay test by advancing the server clock 301 seconds for a fresh code. Reused and expired codes returned 401. The expired code created no session. |
-| Restaurant privacy | Attempt a write with another owner's dish ID and compare public and private responses. | Ran the two-owner and analytics tests. Cross-account edits and deletes returned 404 and the dish stayed available. The public menu omitted account fields and counters. The owner saw one visit and one dish open. |
-| Photo uploads | Test mismatched image formats and excessive pixel counts separately. | Added a JPEG labeled as PNG and a 4097 × 4097 PNG below the byte limit. Both returned 400. A valid PNG was accepted and served as WebP. |
+| Customer checkout | In a follow-up review, Code0 flagged retries with changed order details and suggested table, price and access tests. | Codex reproduced a changed-table retry returning 200. The API now returns 409 for changed tables or cart lines under the same ID. An identical retry still returns the current receipt after a table move. Integration tests confirmed one saved order, ₹0.29 × 3 = ₹0.87 despite a forged total, rejection of unsafe table numbers, and refusal of another customer's table change. |
+| Mobile accessibility | Code0 identified missing search focus indicators, unnamed cart controls and filters that conveyed selection visually. | Codex checked the React components and CSS, added focus outlines, dish-specific labels, selection states and explicit category scrolling, then built the client successfully. Prepare and Decline stayed apart to reduce accidental taps. Screen-reader testing is still pending. |
+| Meal availability | Code0 extended [the tests](server/api.test.js) to check dish and category filtering, the midnight countdown and a disabled breakfast dish. | Codex compared the assertions with [the IST schedule](shared/meals.js) and reran all 12 tests successfully. Both missing and empty meal lists kept dishes available all day. At 7:30 am IST the disabled dish appeared as unavailable and checkout returned HTTP 409. |

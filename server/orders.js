@@ -22,8 +22,19 @@ export function installOrders(app, db) {
     const seat = text(table, 30, 'Table number', true);
     const email = req.customer;
     await ready();
-    const previous = await orders.findOne({ _id: id, email, slug, visit: req.visit }, { projection: { visit: 0 } });
-    if (previous) return res.json(previous);
+    const lookup = () => orders.findOne({ _id: id, email, slug, visit: req.visit }, { projection: { visit: 0 } });
+    function replay({ originalTable, ...receipt }) {
+      const sameCart = items.length === receipt.items.length && items.every((item, index) => {
+        const line = receipt.items[index];
+        return item?.id === line.id && item.price === line.price && item.quantity === line.quantity;
+      });
+      if ((originalTable ?? receipt.table) !== seat || !sameCart) {
+        invalid('This order was already placed with different details. Check My Orders.', 409);
+      }
+      return res.json(receipt);
+    }
+    const previous = await lookup();
+    if (previous) return replay(previous);
     const demo = slug === sample.slug;
     const menu = demo ? sample : (await restaurants.findOne({ _id: slug }, { projection: { menu: 1 } }))?.menu;
     if (!menu) invalid('Restaurant not found.', 404);
@@ -45,12 +56,12 @@ export function installOrders(app, db) {
       createdAt: new Date(), status: demo ? 'Demo' : 'Placed' };
     order.restaurantName = menu.name;
     if (demo) order.demoExpiresAt = new Date(Date.now() + 86400000);
-    try { await orders.insertOne({ ...order, visit: req.visit }); }
+    try { await orders.insertOne({ ...order, originalTable: seat, visit: req.visit }); }
     catch (err) {
       if (err.code !== 11000) throw err;
-      const existing = await orders.findOne({ _id: id, email, slug, visit: req.visit }, { projection: { visit: 0 } });
+      const existing = await lookup();
       if (!existing) invalid('Order ID unavailable.', 409);
-      return res.json(existing);
+      return replay(existing);
     }
     res.status(201).json(order);
   });
@@ -58,14 +69,14 @@ export function installOrders(app, db) {
   app.get('/api/customer/orders/:slug', async (req, res) => {
     await ready();
     const filter = { email: req.customer, visit: req.visit, slug: req.params.slug };
-    res.json(await orders.find(filter, { projection: { email: 0, visit: 0 } })
+    res.json(await orders.find(filter, { projection: { email: 0, visit: 0, originalTable: 0 } })
       .sort({ createdAt: -1 }).toArray());
   });
   app.get('/api/owner/orders', async (req, res) => {
     await ready();
     const slug = req.restaurant._id;
     const active = ['Placed', 'Preparing', 'Ready'];
-    const list = statuses => orders.find({ slug, status: { $in: statuses } }, { projection: { email: 0, visit: 0 } })
+    const list = statuses => orders.find({ slug, status: { $in: statuses } }, { projection: { email: 0, visit: 0, originalTable: 0 } })
       .sort({ createdAt: -1 });
     res.json([...(await list(active).toArray()), ...(await list(['Served', 'Declined']).limit(30).toArray())]);
   });

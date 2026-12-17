@@ -27,8 +27,8 @@ after(async () => {
   await mongo?.stop();
 });
 
-async function register(sample = false) {
-  const owner = request.agent(app);
+async function register(sample = false, target = app) {
+  const owner = request.agent(target);
   const details = { name: 'La Terra', email: randomUUID() + '@example.test', phone: '+120255501' + (++sequence + 10), sample, intent: 'register' };
   await owner.post('/api/email/send').send(details).expect(200, { ok: true });
   const { body: { slug } } = await owner.post('/api/email/verify').send({
@@ -59,15 +59,67 @@ test('offers require opt-in and verified login and are capped per café per day'
   assert.deepEqual(offers, [{ email: auth.email, offer: 'Lunch special' }]);
 });
 
-test('IST service boundaries and overnight availability', t => {
+test('IST service boundaries, midnight transition and all-day availability', t => {
   const time = value => Date.parse('2026-12-17T' + value + '+05:30');
   for (const [clock, name] of [['00:00','All day'], ['06:59','All day'], ['07:00','Breakfast'],
     ['10:59','Breakfast'], ['11:00','Lunch'], ['15:59','Lunch'], ['16:00','Dinner'], ['23:59','Dinner']]) {
     assert.equal(serviceAt(time(clock)).name, name);
   }
+  assert.equal(serviceAt(time('00:00')).refreshIn, 7 * 60 * 60 * 1000);
   assert.equal(serviceAt(time('23:59')).refreshIn, 60000);
-  t.mock.method(Date, 'now', () => time('00:00'));
-  assert.equal(currentMenu({ categories: [], dishes: [{}, { meals: ['Dinner'] }] }).dishes.length, 1);
+  let now = time('00:00');
+  t.mock.method(Date, 'now', () => now);
+  const menu = {
+    categories: ['Everyday', 'Breakfast', 'Lunch', 'Dinner'],
+    dishes: [
+      { id: 'daily-implicit', category: 'Everyday' },
+      { id: 'daily-empty', category: 'Everyday', meals: [] },
+      { id: 'breakfast', category: 'Breakfast', meals: ['Breakfast'] },
+      { id: 'lunch', category: 'Lunch', meals: ['Lunch'] },
+      { id: 'dinner', category: 'Dinner', meals: ['Dinner'] },
+    ],
+  };
+  for (const [clock, service, ids, categories] of [
+    ['00:00', 'All day', ['daily-implicit', 'daily-empty'], ['Everyday']],
+    ['07:00', 'Breakfast', ['daily-implicit', 'daily-empty', 'breakfast'], ['Everyday', 'Breakfast']],
+    ['11:00', 'Lunch', ['daily-implicit', 'daily-empty', 'lunch'], ['Everyday', 'Lunch']],
+    ['16:00', 'Dinner', ['daily-implicit', 'daily-empty', 'dinner'], ['Everyday', 'Dinner']],
+    ['23:59', 'Dinner', ['daily-implicit', 'daily-empty', 'dinner'], ['Everyday', 'Dinner']],
+  ]) {
+    now = time(clock);
+    const current = currentMenu(menu);
+    assert.equal(current.service.name, service, clock);
+    assert.deepEqual(current.dishes.map(dish => dish.id), ids, clock);
+    assert.deepEqual(current.categories, categories, clock);
+  }
+});
+
+test('disabled dishes remain listed but cannot be ordered during their active meal', async t => {
+  const actualNow = Date.now();
+  const breakfast = new Date(actualNow + 330 * 60000);
+  breakfast.setUTCHours(7, 30, 0, 0);
+  let now = breakfast.getTime() - 330 * 60000;
+  if (now + 12 * 60 * 60 * 1000 <= actualNow) now += 24 * 60 * 60 * 1000;
+  t.mock.method(Date, 'now', () => now);
+
+  const { owner, slug } = await register(true);
+  const customer = request.agent(app);
+  const auth = { intent: 'customer', email: 'meal-' + randomUUID() + '@example.test', slug };
+  await customer.post('/api/email/send').send(auth).expect(200);
+  await customer.post('/api/email/verify').send({ ...auth, code: inbox.get(auth.email) }).expect(200);
+
+  const dish = (await customer.get('/api/menus/' + slug).expect(200)).body.dishes[0];
+  await owner.patch('/api/dishes/' + dish.id)
+    .send({ meals: ['Breakfast'], available: false }).expect(200);
+  const menu = (await customer.get('/api/menus/' + slug).expect(200)).body;
+  assert.equal(menu.service.name, 'Breakfast');
+  assert.equal(menu.dishes.find(item => item.id === dish.id)?.available, false);
+
+  await customer.post('/api/customer/orders/' + slug).send({
+    id: randomUUID(),
+    table: '1',
+    items: [{ id: dish.id, price: dish.price, quantity: 1 }],
+  }).expect(409);
 });
 
 test('email login, duplicate accounts, logout and code replay', async () => {
@@ -173,6 +225,44 @@ test('analytics count menu opens and dish selections separately and stay private
   assert.equal(stats.dishes[dishId], 1);
   assert.equal(Object.values(stats.hours).reduce((a,b) => a+b, 0), 1);
   assert.equal((await request(app).get(url)).body.stats, undefined);
+});
+
+test('checkout binds retries to the original cart and table, even after a table move', async t => {
+  const app = createApp(client.db('checkout_tests'), async (email, code) => inbox.set(email, code));
+  t.after(() => app.locals.closeStreams());
+  const { owner, slug } = await register(true, app);
+  const path = '/api/customer/orders/' + slug;
+  async function login(email) {
+    const customer = request.agent(app);
+    const auth = { intent: 'customer', email };
+    await customer.post('/api/email/send').send(auth).expect(200);
+    await customer.post('/api/email/verify').send({ ...auth, code: inbox.get(email) }).expect(200);
+    return customer;
+  }
+  const customer = await login('checkout@example.test');
+  const stranger = await login('stranger@example.test');
+  const dish = (await customer.get('/api/menus/' + slug)).body.dishes[0];
+  await owner.patch('/api/dishes/' + dish.id).send({ price: 0.29 }).expect(200);
+  const item = { id: dish.id, price: 0.29, quantity: 3 };
+  const order = { id: randomUUID(), table: '2', items: [item], total: 999 };
+  const place = changes => customer.post(path).send({ ...order, ...changes });
+  const unsafe = '9007199254740992';
+  await place({ table: unsafe }).expect(400);
+  await place().expect(201);
+  const move = path + '/' + order.id + '/table';
+  await customer.patch(move).send({ previous: '2', table: unsafe }).expect(400);
+  await stranger.patch(move).send({ previous: '2', table: '3' }).expect(409);
+  await place({ table: '3' }).expect(409);
+  await place({ items: [{ ...item, quantity: 4 }] }).expect(409);
+  await place({ items: [{ ...item, price: 1 }] }).expect(409);
+  const tickets = (await owner.get('/api/owner/orders').expect(200)).body;
+  assert.equal(tickets.length, 1);
+  assert.equal(tickets[0].table, '2');
+  assert.equal(tickets[0].total, 0.87);
+  assert.equal(tickets[0].items[0].quantity, 3);
+  await customer.patch(move).send({ previous: '2', table: '3' }).expect(200);
+  assert.equal((await place().expect(200)).body.table, '3');
+  await place({ table: '3' }).expect(409);
 });
 
 test('customer checkout validates menu, prevents duplicate orders and isolates restaurants', async () => {

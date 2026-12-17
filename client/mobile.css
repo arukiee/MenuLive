@@ -7,7 +7,7 @@
 }
 .customer-page .browse-menu:hover { background:#486526 }
 .category-picker {
-  padding:0; width:min(380px,94vw); max-height:75dvh; margin:auto; border:1px solid var(--edge);
+  padding:0; width:min(380px,94vw); max-height:75dvh; overflow-y:auto; scroll-padding-top:72px; margin:auto; border:1px solid var(--edge);
   border-radius:22px; color:var(--ink); background:var(--paper); overscroll-behavior:contain;
 }
 .category-picker::backdrop { background:#0b160acc }
@@ -52,7 +52,6 @@
   .customer-page .owner-link { font-size:0; gap:0; justify-content:center; width:34px; height:42px }
   .customer-page .owner-link svg { width:21px; height:21px }
   .customer-page .cart-nav button { min-height:42px; font-size:13px; padding:0 9px; white-space:nowrap }
-  .customer-page .theme-switch,.dashboard .theme-switch,.auth-form-side .theme-switch { width:40px; height:40px }
   .customer-page .restaurant-hero { min-height:225px }
   .customer-page .hero-copy { padding:42px 0 64px }
   .hero-details { max-width:calc(100% - 56px); overflow-wrap:anywhere }
