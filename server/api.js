@@ -70,7 +70,7 @@ function liveMenus(app) {
   return { subscribe, announce };
 }
 
-export function createApp(db) {
+export function createApp(db, deliver) {
   const app = express();
   const restaurants = db.collection('restaurants');
   const images = db.collection('images');
@@ -91,7 +91,7 @@ export function createApp(db) {
   });
   // Up to two base64-encoded 2 MiB uploads (logo and cover) in a profile edit.
   app.use('/api', express.json({ limit: '6mb' }));
-  installAccounts(app, db);
+  installAccounts(app, db, deliver);
 
   app.get('/api/menus/:slug', async (req, res) => {
     const slug = req.params.slug;

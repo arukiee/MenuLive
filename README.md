@@ -19,9 +19,17 @@ Open the [sample menu](http://127.0.0.1:3100/) or [restaurant workspace](http://
 
 The default local setup runs a real MongoDB server with persistent storage under `.local/data`. A fresh install needs internet to download the MongoDB binary on first use (about 600 MB on Windows). To use a separate MongoDB instance, copy `.env.example` to `.env` and set `MONGODB_URI`. The database name is `menulive`. Keep the whole .local directory and your .env private.
 
+## Email verification
+
+Copy .env.example to .env if you do not already have one. Set SMTP_USER to the sending Gmail address and SMTP_PASS to a [Google app password](https://myaccount.google.com/apppasswords) with spaces removed. Keep these settings private and restart the server. For another SMTP provider, adjust SMTP_HOST and SMTP_PORT.
+
+For a local walkthrough without email, leave both sender credentials blank and set OTP_CONSOLE=true on 127.0.0.1 with a temporary database. Read the code in the server terminal. Never enable this option with real accounts. Production requires SMTP.
+
+Registration validates the phone number against national numbering rules. Local numbers default to India. Use an international prefix elsewhere. Only email ownership is verified. Codes expire after five minutes or five attempts. Resending replaces the previous code. Challenges are stored in one Node process and expire on restart.
+
 ## Demo
 
-1. In **Restaurant owners**, select **Create an account**, use email and a password of at least eight characters and optionally select **Start with the sample Italian menu**. The public demo at the root is read-only. Each owner gets a separate editable menu.
+1. In **Restaurant owners**, select **Create an account**, enter a restaurant name, email and valid phone number and optionally select **Start with the sample Italian menu**. Select **Email me a code** and enter the six digits. The public demo at the root is read-only. Each owner gets a separate editable menu.
 2. In **Overview** select **Open live menu**. Keep this customer tab open alongside the owner workspace.
 3. Under **Your menu**, edit a price and mark the dish sold out. Watch the customer tab update without refreshing. Add a dish with a photo or test the category and vegetarian filters.
 4. Under **Restaurant**, update the cover, logo, tagline, location or offer. Categories are separated by commas. Move dishes out of a category before removing it.
@@ -31,19 +39,17 @@ The default local setup runs a real MongoDB server with persistent storage under
 
 The default address 127.0.0.1 works only on the computer running the server. For an in-person demo, use a trusted network. Set HOST to the computer's private network address in .env and restart. Visit the owner page using that same address and port from your computer. The phone must be able to reach that address. For durable printed codes use a stable HTTPS deployment and set VITE_PUBLIC_URL to its origin without a trailing slash before the build. A change of host or port requires a new code.
 
-Use email for the local walkthrough. The optional phone flow uses a **development code visible in the browser** without Twilio settings. It does not verify phone ownership. For SMS, leave MONGODB_URI blank when running locally. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_VERIFY_SERVICE_SID in .env and restart with `npm start`. Partial Twilio settings disable phone sign-in. Never expose the demo mode to untrusted users. For an external deployment set NODE_ENV=production, configure real Twilio Verify credentials for SMS, use a managed database and configure HTTPS and proxy handling.
-
 ## Architecture
 
 - React renders the menu, dish details, account forms and dashboard. Vite builds the client for Express to serve. The QR is generated locally from the published URL.
-- Express authenticates owners with salted scrypt password hashes and expiring HTTP-only session cookies. A session selects the restaurant for writes. Public readers only receive menu fields.
+- Express authenticates owners with email codes or existing scrypt password hashes and expiring HTTP-only session cookies. A session selects the restaurant for writes. Public readers only receive menu fields.
 - MongoDB stores restaurants, menus, sessions, image bytes and counters. Sharp validates and re-encodes PNG, JPEG and WebP uploads, limited to 2 MiB and 16 megapixels.
 - Server-sent events notify open pages for the matching restaurant. Browsers refetch on changes and reconnections. A revision check prevents simultaneous writes based on the same in-flight revision from overwriting one another.
 
 | API | Purpose |
 | --- | --- |
-| POST /api/register, /api/login, /api/logout | Email accounts and session management |
-| POST /api/phone/send, /api/phone/verify | Request and verify a six-digit code for registration or login |
+| POST /api/login, /api/logout | Email accounts and session management |
+| POST /api/email/send, /api/email/verify | Request and verify a six-digit code for registration or login |
 | GET or PATCH /api/owner | Private restaurant profile and settings |
 | POST /api/dishes, PATCH or DELETE /api/dishes/:id | Owner-only dish operations |
 | GET /api/menus/:slug | Public menu |
@@ -53,7 +59,7 @@ Use email for the local walkthrough. The optional phone flow uses a **developmen
 
 ## Verification and limitations
 
-Run `npm test` for seven integration tests against a temporary MongoDB database. They cover password login and logout, local OTP registration and login, account isolation, dish changes, stable menu URLs, category constraints, invalid uploads and private analytics. The Twilio test simulates provider responses and sends no SMS. Follow the demo above to check live updates in two browser windows.
+Run `npm test` for seven integration tests against a temporary MongoDB database. They cover logout, email OTP registration and login, account isolation, dish changes, stable menu URLs, category constraints, invalid uploads and private analytics. A simulated inbox captures codes without sending email. Follow the demo above to check live updates in two browser windows.
 
 Views count opens, including repeats. Peak browsing hours use Indian Standard Time. Events are distributed in one Node process. Multiple servers would need a shared message system. Each owner manages one restaurant with up to 200 dishes. Ordering, payments and scheduled menus are outside the current version.
 
@@ -63,6 +69,6 @@ Codex assisted with implementation and testing and operated the [Code0 extension
 
 | Review | Code0 suggestion | Independent check and outcome |
 | --- | --- | --- |
-| Phone authentication | Check both replay and the five-minute expiry. | Extended the replay test by advancing the server clock 301 seconds for a fresh code. Reused and expired codes returned 401. The expired code created no session. |
+| One-time codes | Check both replay and the five-minute expiry. | Extended the replay test by advancing the server clock 301 seconds for a fresh code. Reused and expired codes returned 401. The expired code created no session. |
 | Restaurant privacy | Attempt a write with another owner's dish ID and compare public and private responses. | Ran the two-owner and analytics tests. Cross-account edits and deletes returned 404 and the dish stayed available. The public menu omitted account fields and counters. The owner saw one visit and one dish open. |
 | Photo uploads | Test mismatched image formats and excessive pixel counts separately. | Added a JPEG labeled as PNG and a 4097 × 4097 PNG below the byte limit. Both returned 400. A valid PNG was accepted and served as WebP. |

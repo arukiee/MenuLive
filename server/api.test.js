@@ -8,14 +8,15 @@ import request from 'supertest';
 import sharp from 'sharp';
 import { createApp } from './api.js';
 
-let mongo, client, app;
+let mongo, client, app, sequence = 0;
+const inbox = new Map();
 before(async () => {
   mongo = await MongoMemoryServer.create({
     binary: { downloadDir: resolve('.local/bin') },
     instance: { launchTimeout: 60000 },
   });
   client = await new MongoClient(mongo.getUri()).connect();
-  app = createApp(client.db('menulive_tests'));
+  app = createApp(client.db('menulive_tests'), async (email, code) => inbox.set(email, code));
 });
 after(async () => {
   app?.locals.closeStreams();
@@ -25,85 +26,53 @@ after(async () => {
 
 async function register(sample = false) {
   const owner = request.agent(app);
-  const details = { name: 'La Terra', email: randomUUID() + '@example.test', password: randomUUID(), sample };
-  const { body: { slug } } = await owner.post('/api/register').send(details).expect(201);
+  const details = { name: 'La Terra', email: randomUUID() + '@example.test', phone: '+120255501' + (++sequence + 10), sample, intent: 'register' };
+  await owner.post('/api/email/send').send(details).expect(200, { ok: true });
+  const { body: { slug } } = await owner.post('/api/email/verify').send({
+    ...details, code: inbox.get(details.email),
+  }).expect(201);
   return { owner, details, slug, url: '/api/menus/' + slug };
 }
 
 const pasta = { name: 'Lemon pasta', category: 'Pasta', price: 295.5, veg: true };
 
-test('registration, duplicate emails, sign out and password verification', async () => {
+test('email login, duplicate accounts, logout and code replay', async () => {
   const { owner, details, slug } = await register();
-  await request(app).post('/api/register').send(details).expect(409);
-  assert.equal((await owner.get('/api/owner')).body.slug, slug);
+  await owner.post('/api/email/send').send(details).expect(409);
   await owner.post('/api/logout').send({}).expect(200);
   await owner.get('/api/owner').expect(401);
-  await owner.post('/api/login').send({ ...details, password: 'wrong-password' }).expect(401);
-  await owner.post('/api/login').send(details).expect(200, { slug });
+  const payload = { email: details.email, intent: 'login' };
+  const verify = code => owner.post('/api/email/verify').send({ ...payload, code });
+  await owner.post('/api/email/send').send(payload).expect(200, { ok: true });
+  await verify('000000').expect(401);
+  const code = inbox.get(details.email);
+  await verify(code).expect(200, { slug });
+  await verify(code).expect(401);
+  await owner.post('/api/login').send({ email: details.email, password: 'not-a-password' }).expect(401);
 });
 
-test('demo phone registration and login reject wrong and reused codes', async t => {
-  const env = process.env;
-  process.env = { ...env };
-  t.after(() => { process.env = env; });
-  process.env.NODE_ENV = 'test';
-  delete process.env.TWILIO_ACCOUNT_SID;
-  delete process.env.TWILIO_AUTH_TOKEN;
-  delete process.env.TWILIO_VERIFY_SERVICE_SID;
-  const owner = request.agent(app);
-  let slug;
-  for (const intent of ['register', 'login']) {
-    const payload = { phone: '+12025550123', intent, name: 'Test Cafe' };
-    const { body } = await owner.post('/api/phone/send').send(payload).expect(200);
-    assert.match(body.developmentCode, /^[1-9]\d{5}$/);
-    const verify = code => owner.post('/api/phone/verify').send({ ...payload, code });
-    await verify('000000').expect(401);
-    await owner.get('/api/owner').expect(401);
-    const result = await verify(body.developmentCode).expect(intent === 'register' ? 201 : 200);
-    if (intent === 'register') slug = result.body.slug;
-    assert.ok(slug);
-    assert.equal((await owner.get('/api/owner').expect(200)).body.slug, slug);
-    await owner.post('/api/logout').send({}).expect(200);
-    await verify(body.developmentCode).expect(401);
-  }
-  const payload = { phone: '+12025550123', intent: 'login' };
-  const { body } = await owner.post('/api/phone/send').send(payload).expect(200);
-  const later = Date.now() + 301_000;
+test('registration requires a valid number and binds it to the emailed challenge', async () => {
+  const payload = { name: 'Cafe', email: 'test@example.test', phone: '123', intent: 'register' };
+  const send = () => request(app).post('/api/email/send').send(payload);
+  await send().expect(400);
+  assert.equal(inbox.has(payload.email), false);
+  payload.phone = '98765 43210';
+  await send().expect(200);
+  const code = inbox.get(payload.email);
+  await request(app).post('/api/email/verify').send({ ...payload, phone: '123', code }).expect(201);
+  const record = await client.db('menulive_tests').collection('restaurants').findOne({ email: payload.email });
+  assert.equal(record.phone, '+919876543210');
+  const menu = (await request(app).get('/api/menus/' + record._id)).body;
+  assert.ok(!('phone' in menu) && !('email' in menu));
+});
+
+test('expired email codes cannot open a session', async t => {
+  const { details } = await register();
+  const payload = { email: details.email, intent: 'login' };
+  await request(app).post('/api/email/send').send(payload).expect(200);
+  const later = Date.now() + 301000;
   t.mock.method(Date, 'now', () => later);
-  await owner.post('/api/phone/verify').send({ ...payload, code: body.developmentCode }).expect(401);
-  await owner.get('/api/owner').expect(401);
-});
-
-test('Twilio Verify requires complete settings and provider approval', async t => {
-  const env = process.env;
-  process.env = { ...env, NODE_ENV: 'test', TWILIO_ACCOUNT_SID: 'ACtest',
-    TWILIO_AUTH_TOKEN: 'fake', TWILIO_VERIFY_SERVICE_SID: '' };
-  t.after(() => { process.env = env; });
-  const owner = request.agent(app);
-  const payload = { phone: '+12025550124', intent: 'register', name: 'SMS Cafe' };
-  const send = () => owner.post('/api/phone/send').send(payload);
-  const verify = code => owner.post('/api/phone/verify').send({ ...payload, code });
-  const calls = [];
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
-    const form = Object.fromEntries(options.body);
-    calls.push([url, form]);
-    return Response.json({ status: form.Code === '123456' ? 'approved' : 'pending' });
-  });
-  await send().expect(503);
-  await verify('123456').expect(503);
-  assert.equal(calls.length, 0);
-  process.env.TWILIO_VERIFY_SERVICE_SID = 'VAtest';
-  await send().expect(200, { ok: true });
-  await verify('123455').expect(401);
-  await owner.get('/api/owner').expect(401);
-  await verify('123456').expect(201);
-  await owner.get('/api/owner').expect(200);
-  const base = 'https://verify.twilio.com/v2/Services/VAtest/';
-  assert.deepEqual(calls, [
-    [base + 'Verifications', { To: payload.phone, Channel: 'sms' }],
-    [base + 'VerificationCheck', { To: payload.phone, Code: '123455' }],
-    [base + 'VerificationCheck', { To: payload.phone, Code: '123456' }],
-  ]);
+  await request(app).post('/api/email/verify').send({ ...payload, code: inbox.get(payload.email) }).expect(401);
 });
 
 test('anonymous readers and other owners cannot modify a menu', async () => {

@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "build": "vite build client",
     "start": "npm run build && node --env-file-if-exists=.env server/start.js",
@@ -13,9 +15,11 @@
     "@fontsource-variable/dm-sans": "^5.2.0",
     "@fontsource-variable/fraunces": "^5.2.0",
     "express": "^5.1.0",
+    "libphonenumber-js": "^1.13.18",
     "lucide-react": "^0.548.0",
     "mongodb": "^6.20.0",
     "mongodb-memory-server-core": "^10.3.0",
+    "nodemailer": "^10.6.7",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

@@ -202,21 +202,21 @@ function OwnerApp() {
     const form = new FormData(event.currentTarget);
     const body = Object.fromEntries(form.entries());
     if (authMode === 'register') body.sample = form.get('sample') === 'on';
-    try { await request(`/api/${authMode}`, { method: 'POST', body: JSON.stringify(body) }); await loadOwner(); }
+    try { await request('/api/login', { method: 'POST', body: JSON.stringify(body) }); await loadOwner(); }
     catch (error) { setAuthError(error.message); }
     finally { setBusy(false); }
   }
 
-  async function sendPhoneOtp(payload) {
+  async function sendEmailOtp(payload) {
     setBusy(true); setAuthError('');
-    try { return await request('/api/phone/send', { method: 'POST', body: JSON.stringify(payload) }); }
+    try { return await request('/api/email/send', { method: 'POST', body: JSON.stringify(payload) }); }
     catch (error) { setAuthError(error.message); return null; }
     finally { setBusy(false); }
   }
 
-  async function verifyPhoneOtp(payload) {
+  async function verifyEmailOtp(payload) {
     setBusy(true); setAuthError('');
-    try { await request('/api/phone/verify', { method: 'POST', body: JSON.stringify(payload) }); await loadOwner(); return true; }
+    try { await request('/api/email/verify', { method: 'POST', body: JSON.stringify(payload) }); await loadOwner(); return true; }
     catch (error) { setAuthError(error.message); return false; }
     finally { setBusy(false); }
   }
@@ -229,7 +229,7 @@ function OwnerApp() {
 
   async function logout() { await request('/api/logout', { method: 'POST', body: JSON.stringify({}) }).catch(() => {}); setOwner(null); }
 
-  if (!owner) return <AuthScreen mode={authMode} setMode={mode => { setAuthMode(mode); setAuthError(''); }} onSubmit={authenticate} onPhoneSend={sendPhoneOtp} onPhoneVerify={verifyPhoneOtp} error={authError} busy={busy} />;
+  if (!owner) return <AuthScreen mode={authMode} setMode={mode => { setAuthMode(mode); setAuthError(''); }} onSubmit={authenticate} onEmailSend={sendEmailOtp} onEmailVerify={verifyEmailOtp} error={authError} busy={busy} />;
 
   const dishes = owner.dishes || [];
   const availableCount = dishes.filter(dish => dish.available).length;
@@ -272,55 +272,60 @@ function OwnerApp() {
   </div>;
 }
 
-function AuthScreen({ mode, setMode, onSubmit, onPhoneSend, onPhoneVerify, error, busy }) {
-  const [method, setMethod] = useState('email');
-  const [phone, setPhone] = useState('');
+function AuthScreen({ mode, setMode, onSubmit, onEmailSend, onEmailVerify, error, busy }) {
+
+  const [passwordLogin, setPasswordLogin] = useState(false);
+  const [pending, setPending] = useState(null);
   const [code, setCode] = useState('');
-  const [stage, setStage] = useState('phone');
-  const [sampleMenu, setSampleMenu] = useState(false);
-  const [developmentCode, setDevelopmentCode] = useState('');
 
   async function sendCode(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const restaurantDetails = { name: form.get('name') || '', enabled: form.get('sample') === 'on' };
-    if (mode === 'register') setSampleMenu(restaurantDetails);
-    const payload = { phone, intent: mode, ...(mode === 'register' ? { name: form.get('name'), sample: form.get('sample') === 'on' } : {}) };
-    const result = await onPhoneSend(payload);
-    if (result) { setCode(''); setDevelopmentCode(result.developmentCode || ''); setStage('code'); }
+    const payload = { email: form.get('email').trim(), intent: mode };
+    if (mode === 'register') Object.assign(payload, {
+      phone: form.get('phone'), name: form.get('name'), sample: form.has('sample'),
+    });
+    if (await onEmailSend(payload)) {
+      setPending(payload);
+      setCode('');
+    }
   }
 
   async function verifyCode(event) {
     event.preventDefault();
-    await onPhoneVerify({ phone, code, intent: mode, ...(mode === 'register' ? { name: sampleMenu.name, sample: sampleMenu.enabled } : {}) });
+    await onEmailVerify({ email: pending.email, intent: mode, code });
   }
 
   return <main className="auth-page">
     <section className="auth-visual"><div className="auth-visual-overlay" /><a className="brand-lockup auth-brand" href="/"><span className="brand-mark">m</span><span>MenuLive</span></a><div className="auth-quote"><span className="eyebrow">GOOD FOOD, ALWAYS IN SEASON</span><h1>Your menu,<br />in its element.</h1><p>One QR. Every update. A better way to bring your table to life.</p></div><span className="auth-credit">A little more flavour in every detail.</span></section>
     <section className="auth-form-side"><a href="/" className="mobile-auth-brand"><span className="brand-mark">m</span> MenuLive</a><div className="auth-form-wrap"><span className="eyebrow">{mode === 'login' ? 'WELCOME BACK' : 'LET’S GET STARTED'}</span><h2>{mode === 'login' ? 'Good to see you.' : 'Make it yours.'}</h2><p className="auth-intro">{mode === 'login' ? 'Sign in to keep your menu fresh.' : 'Set up your restaurant in just a moment.'}</p>
-      <div className="auth-methods" role="tablist" aria-label="Sign-in method"><button type="button" role="tab" aria-selected={method === 'email'} className={method === 'email' ? 'active' : ''} onClick={() => setMethod('email')}>Email</button><button type="button" role="tab" aria-selected={method === 'phone'} className={method === 'phone' ? 'active' : ''} onClick={() => { setMethod('phone'); setStage('phone'); }}>Phone OTP</button></div>
-      {method === 'email' ? <form className="auth-form" onSubmit={onSubmit}>
+
+      {mode === 'login' && <div className="auth-methods">
+        {['Email OTP', 'Password'].map((label, index) => <button key={label} type="button" disabled={busy}
+          className={passwordLogin === Boolean(index) ? 'active' : ''} aria-pressed={passwordLogin === Boolean(index)}
+          onClick={() => { setPasswordLogin(Boolean(index)); setPending(null); setMode(mode); }}>{label}</button>)}
+      </div>}
+      {!pending ? <form key={mode} className="auth-form" onSubmit={passwordLogin ? onSubmit : sendCode}>
         {mode === 'register' && <label>Restaurant name<input name="name" placeholder="e.g. The Olive Table" required maxLength="80" /></label>}
-        <label>Email address<input name="email" type="email" placeholder="you@restaurant.com" required maxLength="254" /></label>
-        <label>Password<input name="password" type="password" placeholder="At least 8 characters" required minLength="8" maxLength="128" /></label>
-        {mode === 'register' && <label className="sample-choice"><input type="checkbox" name="sample" /><span>Start with the sample Italian menu</span></label>}
+        <label>Email address<input name="email" type="email" autoComplete="email" required maxLength="254" placeholder="you@restaurant.com" /></label>
+        {passwordLogin && <label>Password<input name="password" type="password" autoComplete="current-password" required minLength="8" maxLength="128" /></label>}
+        {mode === 'register' && <>
+          <label>Phone number<input name="phone" type="tel" autoComplete="tel" placeholder="+91 98765 43210" required maxLength="32" /></label>
+          <label className="sample-choice"><input type="checkbox" name="sample" /><span>Start with the sample Italian menu</span></label>
+        </>}
         {error && <div className="form-error">{error}</div>}
-        <button className="primary-button auth-submit" disabled={busy}>{busy ? 'One moment...' : mode === 'login' ? 'Sign in' : 'Create your account'}<ArrowUpRight size={16} /></button>
-      </form> : stage === 'phone' ? <form className="auth-form" onSubmit={sendCode}>
-        {mode === 'register' && <label>Restaurant name<input name="name" placeholder="e.g. The Olive Table" required maxLength="80" /></label>}
-        <label>Phone number<input type="tel" value={phone} onChange={event => setPhone(event.target.value)} placeholder="+91 98765 43210" autoComplete="tel" required maxLength="16" /></label>
-        {mode === 'register' && <label className="sample-choice"><input type="checkbox" name="sample" /><span>Start with the sample Italian menu</span></label>}
-        {error && <div className="form-error">{error}</div>}
-        <button className="primary-button auth-submit" disabled={busy}>{busy ? 'Sending code...' : 'Send verification code'}<ArrowUpRight size={16} /></button>
+        <button className="primary-button auth-submit" disabled={busy}>{busy ? 'One moment...' : passwordLogin ? 'Sign in' : 'Email me a code'}<ArrowUpRight size={16} /></button>
       </form> : <form className="auth-form" onSubmit={verifyCode}>
-        <div className="phone-code-intro"><span>We sent a code to</span><b>{phone}</b><button type="button" onClick={() => setStage('phone')}>Change number</button></div>
+        <div className="email-code-intro"><span>{mode === 'login' ? 'If registered, check your inbox at' : 'Check your inbox at'}</span><b>{pending.email}</b>
+          <button type="button" disabled={busy} onClick={() => { setPending(null); setMode(mode); }}>Change details</button></div>
+        <small>Use the latest code within five minutes.</small>
         <label>Six-digit code<input type="text" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={event => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" required pattern="[0-9]{6}" /></label>
         {error && <div className="form-error">{error}</div>}
-        {developmentCode && <div className="dev-code-note">Local demo code: <b>{developmentCode}</b></div>}
+
         <button className="primary-button auth-submit" disabled={busy || code.length !== 6}>{busy ? 'Verifying...' : mode === 'login' ? 'Verify and sign in' : 'Verify and create account'}<ArrowUpRight size={16} /></button>
-        <button type="button" className="resend-code" disabled={busy} onClick={async () => { const result = await onPhoneSend({ phone, intent: mode, ...(mode === 'register' ? { name: sampleMenu.name, sample: sampleMenu.enabled } : {}) }); if (result) setDevelopmentCode(result.developmentCode || ''); }}>Resend code</button>
+        <button type="button" className="resend-code" disabled={busy} onClick={async () => { if (await onEmailSend(pending)) setCode(''); }}>Resend code</button>
       </form>}
-      <div className="auth-switch">{mode === 'login' ? 'New to MenuLive?' : 'Already have an account?'} <button onClick={() => { setStage('phone'); setCode(''); setMode(mode === 'login' ? 'register' : 'login'); }}>{mode === 'login' ? 'Create an account' : 'Sign in'}</button></div>
+      <div className="auth-switch">{mode === 'login' ? 'New to MenuLive?' : 'Already have an account?'} <button disabled={busy} onClick={() => { setPending(null); setPasswordLogin(false); setCode(''); setMode(mode === 'login' ? 'register' : 'login'); }}>{mode === 'login' ? 'Create an account' : 'Sign in'}</button></div>
       <div className="auth-security"><ShieldCheck size={15} /> Your restaurant data stays yours.</div>
     </div><span className="auth-footnote">Simple tools for a lovely dining experience.</span></section>
   </main>;

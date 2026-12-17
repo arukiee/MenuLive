@@ -1,3 +1,5 @@
+import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
+import { sendEmailCode } from './email.js';
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { sample } from '../shared/sample.js';
@@ -23,18 +25,19 @@ function sessionId(req) {
   return token ? hash(token) : null;
 }
 
-function smsConfigured(account, token, service) {
-  if (account && token && service) return true;
-  if (account || token || service || process.env.NODE_ENV === 'production') {
-    invalid('Phone sign-in is not configured. Add the Twilio Verify settings.', 503);
-  }
-  return false;
-}
 
 function phoneNumber(value) {
-  const phone = text(value, 16, 'Phone number', true);
-  if (!/^\+[1-9]\d{7,14}$/.test(phone)) invalid('Enter your phone number with country code, e.g. +919876543210.');
-  return phone;
+  const number = parsePhoneNumberFromString(text(value, 32, 'Phone number', true), {
+    defaultCountry: 'IN', extract: false,
+  });
+  if (!number?.isValid() || number.ext) invalid('Enter a valid phone number including the country code.');
+  return number.number;
+}
+
+function emailAddress(value) {
+  const email = text(value, 254, 'Email', true).toLowerCase();
+  if (!/^[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(email)) invalid('Enter a valid email address.');
+  return email;
 }
 
 function blankMenu(name, useSample) {
@@ -48,11 +51,11 @@ function blankMenu(name, useSample) {
   };
 }
 
-export function installAccounts(app, db) {
+export function installAccounts(app, db, deliver = sendEmailCode) {
   const restaurants = db.collection('restaurants');
   const sessions = db.collection('sessions');
   const attempts = new Map();
-  const localCodes = new Map();
+
   const sendLimits = new Map();
   let indexes;
 
@@ -95,122 +98,81 @@ export function installAccounts(app, db) {
     res.status(status).json({ slug });
   }
 
-  app.post(['/api/register', '/api/login'], limit, async (req, res) => {
+
+  // Existing password accounts can still sign in.
+  app.post('/api/login', limit, async (req, res) => {
     await ensureIndexes();
-    const { name, password, sample: useSample } = req.body ?? {};
-    const email = text(req.body?.email, 254, 'Email', true).toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) invalid('Enter a valid email.');
-    if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
-      invalid('Use a password with 8–128 characters.');
+    const email = emailAddress(req.body?.email);
+    const password = req.body?.password;
+    if (typeof password !== 'string' || password.length < 8 || password.length > 128) invalid('Invalid password.');
+    const owner = await restaurants.findOne({ email }, { projection: { salt: 1, passwordHash: 1 } });
+    const key = await derive(password, owner?.salt ?? 'missing-owner', 64);
+    if (!owner?.passwordHash || !timingSafeEqual(key, Buffer.from(owner.passwordHash, 'hex'))) {
+      invalid('Incorrect email or password.', 401);
     }
-    if (/\/login\/?$/i.test(req.path)) {
-      const owner = await restaurants.findOne({ email }, { projection: { salt: 1, passwordHash: 1 } });
-      const key = await derive(password, owner?.salt ?? 'missing-owner', 64);
-      if (!owner || !timingSafeEqual(key, Buffer.from(owner.passwordHash, 'hex'))) {
-        invalid('Incorrect email or password.', 401);
-      }
+    return signIn(req, res, owner._id, 200);
+  });
+
+  const codes = new Map();
+  app.post('/api/email/send', limit, async (req, res) => {
+    const { intent, name, sample = false } = req.body ?? {};
+    const email = emailAddress(req.body?.email);
+    if (!['register', 'login'].includes(intent)) invalid('Choose sign in or create account.');
+    const challenge = { intent, attempts: 0 };
+    if (intent === 'register') {
+      if (typeof sample !== 'boolean') invalid('Invalid menu option.');
+      challenge.phone = phoneNumber(req.body.phone);
+      challenge.name = text(name, 80, 'Restaurant name', true);
+      challenge.sample = sample;
+    }
+    const now = Date.now();
+    for (const [key, item] of sendLimits) if (item.until <= now) sendLimits.delete(key);
+    for (const [key, item] of codes) if (item.expiresAt <= now) codes.delete(key);
+    for (const [key, max] of [[req.ip, 20], [email, 3]]) {
+      const rate = sendLimits.get(key) ?? { count: 0, until: now + 600_000 };
+      if (++rate.count > max) invalid('Too many requests. Try again in ten minutes.', 429);
+      sendLimits.set(key, rate);
+    }
+    await ensureIndexes();
+    const existing = await restaurants.findOne({ email }, { projection: { _id: 1 } });
+    if (intent === 'login' && !existing) return res.json({ ok: true });
+    if (intent === 'register' && existing) invalid('Email already registered. Please sign in.', 409);
+    const code = String(randomInt(100000, 1000000));
+    challenge.hash = hash(code);
+    challenge.expiresAt = now + 300_000;
+    codes.set(email, challenge);
+    try {
+      await deliver(email, code);
+    } catch {
+      if (codes.get(email) === challenge) codes.delete(email);
+      invalid('Email delivery unavailable. Check the server mail settings.', 503);
+    }
+    res.json({ ok: true });
+  });
+
+  app.post('/api/email/verify', limit, async (req, res) => {
+    const email = emailAddress(req.body?.email);
+    const { intent, code } = req.body;
+    const challenge = codes.get(email);
+    if (!challenge || challenge.intent !== intent || challenge.expiresAt <= Date.now()) {
+      invalid('Invalid or expired code. Request a new one.', 401);
+    }
+    if (++challenge.attempts >= 5) codes.delete(email);
+    if (typeof code !== 'string' || !/^[0-9]{6}$/.test(code) ||
+        !timingSafeEqual(Buffer.from(challenge.hash), Buffer.from(hash(code)))) {
+      invalid('Invalid or expired code.', 401);
+    }
+    codes.delete(email);
+    if (intent === 'login') {
+      const owner = await restaurants.findOne({ email }, { projection: { _id: 1 } });
+      if (!owner) invalid('Account unavailable.', 401);
       return signIn(req, res, owner._id, 200);
     }
-
-    if (useSample !== undefined && typeof useSample !== 'boolean') invalid('Invalid menu option.');
-    const menu = blankMenu(text(name, 80, 'Restaurant name', true), useSample);
-    const salt = randomBytes(16).toString('hex');
-    const passwordHash = (await derive(password, salt, 64)).toString('hex');
+    const menu = blankMenu(challenge.name, challenge.sample);
     try {
-      await restaurants.insertOne({ _id: menu.slug, email, salt, passwordHash, menu, revision: 0 });
+      await restaurants.insertOne({ _id: menu.slug, email, phone: challenge.phone, menu, revision: 0 });
     } catch (err) {
-      if (err.code === 11000) invalid('Email already registered. Please sign in.', 409);
-      throw err;
-    }
-    return signIn(req, res, menu.slug, 201);
-  });
-
-  app.post('/api/phone/send', limit, async (req, res) => {
-    const { intent, name, sample: useSample } = req.body ?? {};
-    const phone = phoneNumber(req.body?.phone);
-    if (!['login', 'register'].includes(intent)) invalid('Choose sign in or create account.');
-    if (intent === 'register') text(name, 80, 'Restaurant name', true);
-    if (useSample !== undefined && typeof useSample !== 'boolean') invalid('Invalid menu option.');
-
-    const now = Date.now();
-    for (const [key, item] of sendLimits) if (item.resetAt <= now) sendLimits.delete(key);
-    for (const [key, item] of localCodes) if (item.expiresAt <= now) localCodes.delete(key);
-    const rate = sendLimits.get(phone) ?? { count: 0, resetAt: now + 10 * 60_000 };
-    if (rate.count >= 3) invalid('Too many codes sent. Wait a few minutes and try again.', 429);
-    rate.count++;
-    sendLimits.set(phone, rate);
-
-    const accountSid = process.env.TWILIO_ACCOUNT_SID;
-    const authToken = process.env.TWILIO_AUTH_TOKEN;
-    const serviceSid = process.env.TWILIO_VERIFY_SERVICE_SID;
-    if (smsConfigured(accountSid, authToken, serviceSid)) {
-      const credentials = Buffer.from(accountSid + ':' + authToken).toString('base64');
-      const response = await fetch(`https://verify.twilio.com/v2/Services/${serviceSid}/Verifications`, {
-        method: 'POST',
-        headers: { Authorization: 'Basic ' + credentials, 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ To: phone, Channel: 'sms' }),
-      });
-      if (!response.ok) invalid('Could not send a verification code. Check the phone number and SMS settings.', 502);
-      return res.json({ ok: true });
-    }
-
-    const code = String(randomInt(100000, 1000000));
-    localCodes.set(phone, { hash: hash(code), intent, attempts: 0, expiresAt: now + 5 * 60_000 });
-    res.json({ ok: true, developmentCode: code });
-  });
-
-  app.post('/api/phone/verify', limit, async (req, res) => {
-    await ensureIndexes();
-    const { intent, name, sample: useSample } = req.body ?? {};
-    const phone = phoneNumber(req.body?.phone);
-    const code = req.body?.code;
-    if (!['login', 'register'].includes(intent)) invalid('Choose sign in or create account.');
-    if (typeof code !== 'string' || !/^\d{6}$/.test(code)) invalid('Enter the six-digit verification code.');
-    if (intent === 'register') text(name, 80, 'Restaurant name', true);
-    if (useSample !== undefined && typeof useSample !== 'boolean') invalid('Invalid menu option.');
-
-    let approved = false;
-    const accountSid = process.env.TWILIO_ACCOUNT_SID;
-    const authToken = process.env.TWILIO_AUTH_TOKEN;
-    const serviceSid = process.env.TWILIO_VERIFY_SERVICE_SID;
-    if (smsConfigured(accountSid, authToken, serviceSid)) {
-      const credentials = Buffer.from(accountSid + ':' + authToken).toString('base64');
-      const response = await fetch(`https://verify.twilio.com/v2/Services/${serviceSid}/VerificationCheck`, {
-        method: 'POST',
-        headers: { Authorization: 'Basic ' + credentials, 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ To: phone, Code: code }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) invalid('That code is invalid or expired. Request a new one.', 401);
-      approved = result.status === 'approved';
-    } else {
-      const challenge = localCodes.get(phone);
-      if (!challenge || challenge.expiresAt <= Date.now() || challenge.intent !== intent) invalid('That code is invalid or expired. Request a new one.', 401);
-      challenge.attempts++;
-      if (challenge.attempts > 5) {
-        localCodes.delete(phone);
-        invalid('Too many incorrect codes. Request a new one.', 429);
-      }
-      const expected = Buffer.from(challenge.hash, 'hex');
-      const received = Buffer.from(hash(code), 'hex');
-      approved = timingSafeEqual(expected, received);
-      if (approved) localCodes.delete(phone);
-      else invalid('That code is invalid or expired. Request a new one.', 401);
-    }
-    if (!approved) invalid('That code is invalid or expired. Request a new one.', 401);
-
-    const existing = await restaurants.findOne({ phone }, { projection: { _id: 1 } });
-    if (intent === 'login') {
-      if (!existing) invalid('No account found for this phone number. Create an account first.', 404);
-      return signIn(req, res, existing._id, 200);
-    }
-    if (existing) invalid('This phone number already has an account. Sign in instead.', 409);
-
-    const menu = blankMenu(text(name, 80, 'Restaurant name', true), useSample);
-    try {
-      await restaurants.insertOne({ _id: menu.slug, phone, menu, revision: 0 });
-    } catch (err) {
-      if (err.code === 11000) invalid('This phone number already has an account. Sign in instead.', 409);
+      if (err.code === 11000) invalid('Email or phone already registered.', 409);
       throw err;
     }
     return signIn(req, res, menu.slug, 201);
