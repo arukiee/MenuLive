@@ -43,3 +43,6 @@ button.order-btn:hover{background:#263628}
 }
 [data-theme="dark"] .dashboard .order-ticket button.ticket-decline { background:#462822; color:#ffc9ba; border-color:#b47162 }
 .order-ticket button:disabled { opacity:.6; cursor:wait }
+.order-views{display:grid;grid-template-columns:1fr 1fr;gap:5px;max-width:390px;margin:16px 0 12px;padding:5px;border-radius:14px;background:var(--leaf)}
+.order-list .order-views button{border:none;background:transparent;border-radius:10px;min-height:46px;cursor:pointer;font-size:14px;font-weight:600;color:var(--accent)}
+.order-list .order-views button[aria-pressed=true]{background:var(--control)!important;color:var(--on-control)!important}

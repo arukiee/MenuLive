@@ -83,6 +83,10 @@ function Ticket({ order, money, update, move }) {
 export function Orders({ request, money, slug }) {
   const url = slug ? '/api/customer/orders/' + slug : '/api/owner/orders';
   const [orders, setOrders] = useState(null);
+  const [history, setHistory] = useState(false);
+  const current = orders?.filter(order => steps[order.status]) ?? [];
+  const past = orders?.filter(order => !steps[order.status]) ?? [];
+  const visible = history ? past : current;
   const [error, setError] = useState('');
   const [version, refresh] = useState(0);
   useEffect(() => {
@@ -112,11 +116,17 @@ export function Orders({ request, money, slug }) {
     refresh(v => v + 1);
   }
   return <section className="order-list">
-    {!slug && <><h2>Orders</h2><small>Active tables first · Refreshes every 8 seconds</small></>}
+    {!slug && <><h2>Orders</h2><small>Refreshes every 8 seconds</small></>}
+    <div className="order-views" role="group" aria-label="Order view">
+      <button type="button" aria-pressed={!history} onClick={() => setHistory(false)}>Current ({current.length})</button>
+      <button type="button" aria-pressed={history} onClick={() => setHistory(true)}>History ({past.length})</button>
+    </div>
+    {history && !slug && <small>Latest 30 served or declined orders</small>}
     {error && <p role="alert">{error}</p>}
     {!orders && !error && <p>Loading orders…</p>}
-    {orders?.length === 0 && <p>{slug ? 'No orders at this café during this visit.' : 'No orders yet.'}</p>}
-    <div className="ticket-grid">{orders?.map(order => <Ticket key={order._id} order={order} money={money} move={move} update={slug ? null : update}/>)}</div>
+    {orders && !visible.length && <p role="status">{history ? 'No past orders yet.' : 'No current orders.'}
+      {!history && past.length > 0 && ' See History for past orders.'}</p>}
+    <div className="ticket-grid">{visible.map(order => <Ticket key={order._id} order={order} money={money} move={move} update={slug ? null : update}/>)}</div>
   </section>;
 }
 
