@@ -23,6 +23,14 @@ function sessionId(req) {
   return token ? hash(token) : null;
 }
 
+function smsConfigured(account, token, service) {
+  if (account && token && service) return true;
+  if (account || token || service || process.env.NODE_ENV === 'production') {
+    invalid('Phone sign-in is not configured. Add the Twilio Verify settings.', 503);
+  }
+  return false;
+}
+
 function phoneNumber(value) {
   const phone = text(value, 16, 'Phone number', true);
   if (!/^\+[1-9]\d{7,14}$/.test(phone)) invalid('Enter your phone number with country code, e.g. +919876543210.');
@@ -135,7 +143,7 @@ export function installAccounts(app, db) {
     const accountSid = process.env.TWILIO_ACCOUNT_SID;
     const authToken = process.env.TWILIO_AUTH_TOKEN;
     const serviceSid = process.env.TWILIO_VERIFY_SERVICE_SID;
-    if (accountSid && authToken && serviceSid) {
+    if (smsConfigured(accountSid, authToken, serviceSid)) {
       const credentials = Buffer.from(accountSid + ':' + authToken).toString('base64');
       const response = await fetch(`https://verify.twilio.com/v2/Services/${serviceSid}/Verifications`, {
         method: 'POST',
@@ -146,7 +154,6 @@ export function installAccounts(app, db) {
       return res.json({ ok: true });
     }
 
-    if (process.env.NODE_ENV === 'production') invalid('Phone sign-in is not configured. Add the Twilio Verify settings.', 503);
     const code = String(randomInt(100000, 1000000));
     localCodes.set(phone, { hash: hash(code), intent, attempts: 0, expiresAt: now + 5 * 60_000 });
     res.json({ ok: true, developmentCode: code });
@@ -166,7 +173,7 @@ export function installAccounts(app, db) {
     const accountSid = process.env.TWILIO_ACCOUNT_SID;
     const authToken = process.env.TWILIO_AUTH_TOKEN;
     const serviceSid = process.env.TWILIO_VERIFY_SERVICE_SID;
-    if (accountSid && authToken && serviceSid) {
+    if (smsConfigured(accountSid, authToken, serviceSid)) {
       const credentials = Buffer.from(accountSid + ':' + authToken).toString('base64');
       const response = await fetch(`https://verify.twilio.com/v2/Services/${serviceSid}/VerificationCheck`, {
         method: 'POST',
@@ -177,7 +184,6 @@ export function installAccounts(app, db) {
       if (!response.ok) invalid('That code is invalid or expired. Request a new one.', 401);
       approved = result.status === 'approved';
     } else {
-      if (process.env.NODE_ENV === 'production') invalid('Phone sign-in is not configured. Add the Twilio Verify settings.', 503);
       const challenge = localCodes.get(phone);
       if (!challenge || challenge.expiresAt <= Date.now() || challenge.intent !== intent) invalid('That code is invalid or expired. Request a new one.', 401);
       challenge.attempts++;

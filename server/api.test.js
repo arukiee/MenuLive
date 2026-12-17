@@ -48,6 +48,8 @@ test('demo phone registration and login reject wrong and reused codes', async t 
   t.after(() => { process.env = env; });
   process.env.NODE_ENV = 'test';
   delete process.env.TWILIO_ACCOUNT_SID;
+  delete process.env.TWILIO_AUTH_TOKEN;
+  delete process.env.TWILIO_VERIFY_SERVICE_SID;
   const owner = request.agent(app);
   let slug;
   for (const intent of ['register', 'login']) {
@@ -70,6 +72,38 @@ test('demo phone registration and login reject wrong and reused codes', async t 
   t.mock.method(Date, 'now', () => later);
   await owner.post('/api/phone/verify').send({ ...payload, code: body.developmentCode }).expect(401);
   await owner.get('/api/owner').expect(401);
+});
+
+test('Twilio Verify requires complete settings and provider approval', async t => {
+  const env = process.env;
+  process.env = { ...env, NODE_ENV: 'test', TWILIO_ACCOUNT_SID: 'ACtest',
+    TWILIO_AUTH_TOKEN: 'fake', TWILIO_VERIFY_SERVICE_SID: '' };
+  t.after(() => { process.env = env; });
+  const owner = request.agent(app);
+  const payload = { phone: '+12025550124', intent: 'register', name: 'SMS Cafe' };
+  const send = () => owner.post('/api/phone/send').send(payload);
+  const verify = code => owner.post('/api/phone/verify').send({ ...payload, code });
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    const form = Object.fromEntries(options.body);
+    calls.push([url, form]);
+    return Response.json({ status: form.Code === '123456' ? 'approved' : 'pending' });
+  });
+  await send().expect(503);
+  await verify('123456').expect(503);
+  assert.equal(calls.length, 0);
+  process.env.TWILIO_VERIFY_SERVICE_SID = 'VAtest';
+  await send().expect(200, { ok: true });
+  await verify('123455').expect(401);
+  await owner.get('/api/owner').expect(401);
+  await verify('123456').expect(201);
+  await owner.get('/api/owner').expect(200);
+  const base = 'https://verify.twilio.com/v2/Services/VAtest/';
+  assert.deepEqual(calls, [
+    [base + 'Verifications', { To: payload.phone, Channel: 'sms' }],
+    [base + 'VerificationCheck', { To: payload.phone, Code: '123455' }],
+    [base + 'VerificationCheck', { To: payload.phone, Code: '123456' }],
+  ]);
 });
 
 test('anonymous readers and other owners cannot modify a menu', async () => {

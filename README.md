@@ -31,7 +31,7 @@ The default local setup runs a real MongoDB server with persistent storage under
 
 The default address 127.0.0.1 works only on the computer running the server. For an in-person demo, use a trusted network. Set HOST to the computer's private network address in .env and restart. Visit the owner page using that same address and port from your computer. The phone must be able to reach that address. For durable printed codes use a stable HTTPS deployment and set VITE_PUBLIC_URL to its origin without a trailing slash before the build. A change of host or port requires a new code.
 
-Use email for the local walkthrough. The optional phone flow uses a **development code visible in the browser** without Twilio settings. It does not verify phone ownership. Never expose this mode to untrusted users. For an external deployment set NODE_ENV=production, configure real Twilio Verify credentials for SMS, use a managed database and configure HTTPS and proxy handling.
+Use email for the local walkthrough. The optional phone flow uses a **development code visible in the browser** without Twilio settings. It does not verify phone ownership. For SMS, leave MONGODB_URI blank when running locally. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_VERIFY_SERVICE_SID in .env and restart with `npm start`. Partial Twilio settings disable phone sign-in. Never expose the demo mode to untrusted users. For an external deployment set NODE_ENV=production, configure real Twilio Verify credentials for SMS, use a managed database and configure HTTPS and proxy handling.
 
 ## Architecture
 
@@ -53,7 +53,7 @@ Use email for the local walkthrough. The optional phone flow uses a **developmen
 
 ## Verification and limitations
 
-Run `npm test` for six integration tests against a temporary MongoDB database. They cover password login and logout, local OTP registration and login, account isolation, dish changes, stable menu URLs, category constraints, invalid uploads and private analytics. The tests do not send SMS. Follow the demo above to check live updates in two browser windows.
+Run `npm test` for seven integration tests against a temporary MongoDB database. They cover password login and logout, local OTP registration and login, account isolation, dish changes, stable menu URLs, category constraints, invalid uploads and private analytics. The Twilio test simulates provider responses and sends no SMS. Follow the demo above to check live updates in two browser windows.
 
 Views count opens, including repeats. Peak browsing hours use Indian Standard Time. Events are distributed in one Node process. Multiple servers would need a shared message system. Each owner manages one restaurant with up to 200 dishes. Ordering, payments and scheduled menus are outside the current version.
 
