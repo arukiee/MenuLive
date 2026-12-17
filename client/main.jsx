@@ -1,3 +1,4 @@
+import { validTable } from '../shared/tables.js';
 import { periods, serviceAt, inService } from '../shared/meals.js';
 import { useCart, Orders } from './orders.jsx';
 import React, { useEffect, useState } from 'react';
@@ -487,20 +488,28 @@ function RestaurantSettings({ owner, save, qr, menuUrl }) {
   const [categories, setCategories] = useState(owner.categories.join(', '));
   const [logo, setLogo] = useState('');
   const [cover, setCover] = useState('');
-  const [profile, setProfile] = useState({ name: owner.name, location: owner.location, tagline: owner.tagline, offer: owner.offer });
-  useEffect(() => { setProfile({ name: owner.name, location: owner.location, tagline: owner.tagline, offer: owner.offer }); setCategories(owner.categories.join(', ')); }, [owner]);
+  const [profile, setProfile] = useState({ name: owner.name, location: owner.location, tagline: owner.tagline, offer: owner.offer, tableLimit: String(owner.tableLimit ?? '') });
+  useEffect(() => { setProfile({ name: owner.name, location: owner.location, tagline: owner.tagline, offer: owner.offer, tableLimit: String(owner.tableLimit ?? '') }); setCategories(owner.categories.join(', ')); }, [owner]);
   async function submit(event) {
     event.preventDefault();
     const names = categories.split(',').map(name => name.trim()).filter(Boolean);
     if (!names.length) { window.alert('Add at least one category.'); return; }
-    const saved = await save('/api/owner', 'PATCH', { ...profile, categories: names, ...(logo ? { logo } : {}), ...(cover ? { cover } : {}) }, 'Restaurant details saved');
+    if (profile.tableLimit && !validTable(profile.tableLimit)) { window.alert('Enter a positive whole number of tables.'); return; }
+    const tableLimit = profile.tableLimit ? Number(profile.tableLimit) : null;
+    const saved = await save('/api/owner', 'PATCH', { ...profile, tableLimit, categories: names, ...(logo ? { logo } : {}), ...(cover ? { cover } : {}) }, 'Restaurant details saved');
     if (saved) { setLogo(''); setCover(''); }
   }
   return <>
     <div className="page-heading"><div><span className="eyebrow">THE DETAILS THAT MAKE IT YOURS</span><h1>Your restaurant<span>.</span></h1><p>Set the scene for your guests before the first bite.</p></div><a className="secondary-button" href={menuUrl} target="_blank" rel="noreferrer"><Eye size={16} />Preview menu</a></div>
     <div className="settings-layout">
       <form className="panel settings-panel" onSubmit={submit}><div className="panel-heading settings-heading"><div><span className="eyebrow">YOUR RESTAURANT</span><h2>Restaurant details</h2></div><span className="settings-lock"><ShieldCheck size={14} /> Saved securely</span></div>
-        <div className="settings-fields"><label>Restaurant name<input value={profile.name} maxLength="80" required onChange={event => setProfile({ ...profile, name: event.target.value })} /></label><label>Location<input value={profile.location || ''} maxLength="120" placeholder="Neighbourhood, city" onChange={event => setProfile({ ...profile, location: event.target.value })} /></label><label className="full-field">A little about your place<input value={profile.tagline || ''} maxLength="120" placeholder="Italian kitchen & bar" onChange={event => setProfile({ ...profile, tagline: event.target.value })} /></label><label className="full-field">Special offer<input value={profile.offer || ''} maxLength="160" placeholder="e.g. 20% off all pastas, every Tuesday" onChange={event => setProfile({ ...profile, offer: event.target.value })} /><small>Appears at the top of your customer menu.</small></label><label className="full-field">Menu categories<input value={categories} onChange={event => setCategories(event.target.value)} /><small>Comma-separated. Move dishes out of a category before removing it.</small></label></div>
+        <div className="settings-fields"><label>Restaurant name<input value={profile.name} maxLength="80" required onChange={event => setProfile({ ...profile, name: event.target.value })} /></label><label>Location<input value={profile.location || ''} maxLength="120" placeholder="Neighbourhood, city" onChange={event => setProfile({ ...profile, location: event.target.value })} /></label>
+          <label className="full-field">Number of tables
+            <input inputMode="numeric" pattern="[1-9][0-9]*" placeholder="e.g. 10" value={profile.tableLimit}
+              onChange={event => setProfile({ ...profile, tableLimit: event.target.value })}/>
+            <small>Tables start at 1. Leave blank for no upper limit.</small>
+          </label>
+          <label className="full-field">A little about your place<input value={profile.tagline || ''} maxLength="120" placeholder="Italian kitchen & bar" onChange={event => setProfile({ ...profile, tagline: event.target.value })} /></label><label className="full-field">Special offer<input value={profile.offer || ''} maxLength="160" placeholder="e.g. 20% off all pastas, every Tuesday" onChange={event => setProfile({ ...profile, offer: event.target.value })} /><small>Appears at the top of your customer menu.</small></label><label className="full-field">Menu categories<input value={categories} onChange={event => setCategories(event.target.value)} /><small>Comma-separated. Move dishes out of a category before removing it.</small></label></div>
         <div className="upload-row"><UploadField label="Restaurant logo" value={owner.logo} onChange={setLogo} /><UploadField label="Cover photograph" value={owner.cover} onChange={setCover} /></div>
         <div className="settings-submit"><span>PNG, JPEG or WebP · up to 2 MB</span><button className="primary-button"><Check size={15} />Save changes</button></div>
       </form>

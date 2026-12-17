@@ -189,6 +189,19 @@ test('customer checkout validates menu, prevents duplicate orders and isolates r
   const item = { id: dish.id, quantity: 2, price: dish.price };
   const order = { id: randomUUID(), table: '7', items: [item], total: 1 };
   const place = data => customer.post(path).send({ ...order, ...data });
+  for (const tableLimit of [0, -2, 1.5, '10']) {
+    await owner.patch('/api/owner').send({ tableLimit }).expect(400);
+  }
+  await owner.patch('/api/owner').send({ tableLimit: 10 }).expect(200);
+  await other.owner.patch('/api/owner').send({ tableLimit: 2 }).expect(200);
+  assert.equal((await customer.get('/api/menus/' + slug)).body.tableLimit, 10);
+  for (const table of ['', ' ', '0', '-1', '2.5', 'A', '11', '01', '1e1', "5'", null]) {
+    await place({ table }).expect(400);
+  }
+  await owner.get('/api/owner/orders').expect(200, []);
+  for (const table of ['1', '10']) {
+    await place({ table, items: [{ ...item, price: 1 }] }).expect(409);
+  }
   await place({ items: [{ ...item, price: 1 }] }).expect(409);
   await place({ items: [{ ...item, quantity: -1 }] }).expect(400);
   const mealPath = '/api/dishes/' + dish.id;

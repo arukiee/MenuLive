@@ -12,7 +12,12 @@ function checkFields(body, allowed) {
 }
 
 async function editProfile(menu, data, files) {
-  checkFields(data, ['name', 'location', 'tagline', 'offer', 'categories', 'logo', 'cover']);
+  checkFields(data, ['name', 'location', 'tagline', 'offer', 'categories', 'logo', 'cover', 'tableLimit']);
+  if ('tableLimit' in data) {
+    const limit = data.tableLimit;
+    if (limit !== null && (!Number.isSafeInteger(limit) || limit < 1)) invalid('Enter a positive whole number of tables.');
+    menu.tableLimit = limit;
+  }
   if ('name' in data) menu.name = text(data.name, 80, 'Restaurant name', true);
   if ('location' in data) menu.location = text(data.location, 120, 'Location');
   if ('tagline' in data) menu.tagline = text(data.tagline, 120, 'Tagline');

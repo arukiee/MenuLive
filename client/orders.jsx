@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Ban, Check, ChefHat, CircleCheck, Ellipsis, ShoppingBag, X } from 'lucide-react';
 import './orders.css';
+import { validTable, tableHint } from '../shared/tables.js';
 
 const send = (body, method = 'POST') => ({ method, body: JSON.stringify(body) });
 const steps = { Placed: 'Preparing', Preparing: 'Ready', Ready: 'Served' };
@@ -127,6 +128,7 @@ export function useCart(slug, menu, request, money, demo) {
   const [user, setUser] = useState('');
   const [email, setEmail] = useState('');
   const [table, setTable] = useState('');
+  const invalidTable = !validTable(table.trim(), menu?.tableLimit);
   const [receipt, setReceipt] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -178,6 +180,7 @@ export function useCart(slug, menu, request, money, demo) {
   function place(event) {
     event.preventDefault();
     if (!user) return login(true);
+    if (invalidTable) return setError(tableHint(menu.tableLimit));
     run(async () => {
       const items = lines.map(l => ({ id: l.id, quantity: l.quantity, price: l.dish.price }));
       const result = await request('/api/customer/orders/' + slug, send({ id: id.current, table, items }));
@@ -230,8 +233,12 @@ export function useCart(slug, menu, request, money, demo) {
           </div>)}
           <div className="order-line"><b>Total</b><b>{money(total)}</b></div>
           <p>{demo ? 'Demo only · Receipt available during this visit. No order goes to a restaurant.' : 'Dine in · Pay at the restaurant'}</p>
-          {user && <label>Table number<input required maxLength={30} value={table} onChange={e => { setTable(e.target.value); id.current = newId(); }}/></label>}
-          <button className="order-btn" disabled={busy || lines.some(l => !l.dish?.available)}>{!user ? 'Sign in to order' : demo ? 'Place demo order' : 'Place order'}</button>
+          {user && <label>Table number
+            <input required inputMode="numeric" maxLength={30} value={table} aria-describedby="table-hint"
+              aria-invalid={!!table && invalidTable} onChange={e => { setTable(e.target.value); setError(''); id.current = newId(); }}/>
+            <small id="table-hint" role={table && invalidTable ? 'alert' : undefined}>{tableHint(menu.tableLimit)}</small>
+          </label>}
+          <button className="order-btn" disabled={busy || (user && invalidTable) || lines.some(l => !l.dish?.available)}>{!user ? 'Sign in to order' : demo ? 'Place demo order' : 'Place order'}</button>
         </form>)}
         {['Order placed', 'Demo complete'].includes(page) && <>
           <p>{demo ? 'Demo receipt saved for this visit. No order was sent to a restaurant.' : 'Your restaurant received the order. Check My orders for updates.'}</p>

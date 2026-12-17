@@ -1,6 +1,7 @@
 import { invalid, text } from './accounts.js';
 import { sample } from '../shared/sample.js';
 import { inService, serviceAt } from '../shared/meals.js';
+import { validTable, tableHint } from '../shared/tables.js';
 
 export function installOrders(app, db) {
   const orders = db.collection('orders');
@@ -26,6 +27,7 @@ export function installOrders(app, db) {
     const demo = slug === sample.slug;
     const menu = demo ? sample : (await restaurants.findOne({ _id: slug }, { projection: { menu: 1 } }))?.menu;
     if (!menu) invalid('Restaurant not found.', 404);
+    if (!validTable(seat, menu.tableLimit)) invalid(tableHint(menu.tableLimit));
     const seen = new Set();
     const service = serviceAt();
     let total = 0;
