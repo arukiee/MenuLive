@@ -17,7 +17,32 @@ function Sheet({ title, close, children }) {
   </dialog>;
 }
 
-function Ticket({ order, money, update }) {
+function TableCorrection({ order, move }) {
+  const [value, setValue] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function submit(event) {
+    event.preventDefault();
+    const table = value.trim();
+    if (!validTable(table) || table === order.table) return setError('Enter a different positive table number.');
+    if (!window.confirm('Move order #' + order._id.slice(0, 8) + ' from table ' + order.table + ' to table ' + table + '?')) return;
+    setBusy(true);
+    try { await move(order, table); setValue(null); }
+    catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+  return value === null ?
+    <button className="change-seat" onClick={() => { setValue(''); setError(''); }}>Change table</button> :
+    <form className="change-seat-form" onSubmit={submit}>
+      <label>New table number<input inputMode="numeric" required value={value}
+        onChange={e => { setValue(e.target.value); setError(''); }}/></label>
+      {error && <p role="alert">{error}</p>}
+      <button className="change-seat" type="button" disabled={busy} onClick={() => setValue(null)}>Cancel</button>
+      <button className="order-btn" disabled={busy}>Review change</button>
+    </form>;
+}
+
+function Ticket({ order, money, update, move }) {
   const [review, setReview] = useState(null);
   const [armed, setArmed] = useState(false);
   // Ignore a second tap when a confirmation opens under the same finger.
@@ -33,12 +58,12 @@ function Ticket({ order, money, update }) {
   const Icon = icons[next];
   const decline = review === 'Declined';
   const shortId = order._id.slice(0, 8);
-  useEffect(() => { setReview(null); setError(''); }, [order.status]);
+  useEffect(() => { setReview(null); setError(''); }, [order.status, order.table]);
   async function confirm() {
     if (saving || !armed || !review) return;
     setSaving(true);
     try {
-      await update(order._id, review);
+      await update(order._id, review, order.table);
       setReview(null);
     } catch (err) { setError(err.message); }
     finally { setSaving(false); }
@@ -51,6 +76,9 @@ function Ticket({ order, money, update }) {
         onClick={() => setReview('options')}><Ellipsis size={21}/></button>}
     </div>
     <small>#{shortId} · {new Date(order.createdAt).toLocaleString()}</small>
+    {order.previousTable && <p role="status">Moved from table {order.previousTable} to {order.table}</p>}
+    {move && (next || order.status === 'Placed') && <TableCorrection key={order.table} order={order} move={move}/>}
+    {!update && ['Preparing', 'Ready'].includes(order.status) && <p>Wrong table? Ask staff to change it.</p>}
     {order.items.map(line => <div key={line.id} className="order-line">
       <span>{line.quantity} × {line.name}</span><span>{money(line.quantity * line.price)}</span>
     </div>)}
@@ -101,8 +129,13 @@ export function Orders({ request, money, slug }) {
     const timer = setInterval(load, 8000);
     return () => { active = false; clearInterval(timer); };
   }, [url, version]);
-  async function update(id, status) {
-    await request(url + '/' + id, send({ status }, 'PATCH'));
+  async function move(order, table) {
+    const result = await request(url + '/' + order._id + '/table', send({ previous: order.table, table }, 'PATCH'));
+    setOrders(list => list.map(item => item._id === order._id ? { ...item, ...result } : item));
+    refresh(v => v + 1);
+  }
+  async function update(id, status, table) {
+    await request(url + '/' + id, send({ status, table }, 'PATCH'));
     setOrders(list => list.map(order => order._id === id ? { ...order, status } : order));
     refresh(v => v + 1);
   }
@@ -111,7 +144,7 @@ export function Orders({ request, money, slug }) {
     {error && <p role="alert">{error}</p>}
     {!orders && !error && <p>Loading orders…</p>}
     {orders?.length === 0 && <p>{slug ? 'No orders at this café during this visit.' : 'No orders yet.'}</p>}
-    <div className="ticket-grid">{orders?.map(order => <Ticket key={order._id} order={order} money={money} update={slug ? null : update}/>)}</div>
+    <div className="ticket-grid">{orders?.map(order => <Ticket key={order._id} order={order} money={money} move={move} update={slug ? null : update}/>)}</div>
   </section>;
 }
 
@@ -181,6 +214,7 @@ export function useCart(slug, menu, request, money, demo) {
     event.preventDefault();
     if (!user) return login(true);
     if (invalidTable) return setError(tableHint(menu.tableLimit));
+    if (!demo && !window.confirm('Place this order at ' + menu.name + ' for table ' + table.trim() + '?\nTotal ' + money(total) + '\nCheck the number on your table before confirming.')) return;
     run(async () => {
       const items = lines.map(l => ({ id: l.id, quantity: l.quantity, price: l.dish.price }));
       const result = await request('/api/customer/orders/' + slug, send({ id: id.current, table, items }));

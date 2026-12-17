@@ -69,11 +69,31 @@ export function installOrders(app, db) {
       .sort({ createdAt: -1 });
     res.json([...(await list(active).toArray()), ...(await list(['Served', 'Declined']).limit(30).toArray())]);
   });
+  async function moveTable(req, res) {
+    const owner = !!req.restaurant;
+    const slug = owner ? req.restaurant._id : req.params.slug;
+    const { previous, table } = req.body ?? {};
+    const menu = owner ? req.restaurant.menu :
+      (await restaurants.findOne({ _id: slug }, { projection: { 'menu.tableLimit': 1 } }))?.menu;
+    if (!menu) invalid('Restaurant unavailable.', 404);
+    if (!validTable(table, menu.tableLimit)) invalid(tableHint(menu.tableLimit));
+    if (typeof previous !== 'string' || previous === table) invalid('Choose a different table.');
+    const scope = owner ? { status: { $in: ['Placed', 'Preparing', 'Ready'] } } :
+      { status: 'Placed', email: req.customer, visit: req.visit };
+    const result = await orders.updateOne({ _id: req.params.id, slug, table: previous, ...scope },
+      { $set: { table, previousTable: previous } });
+    if (!result.modifiedCount) invalid('Order changed. Check the latest ticket or ask staff for help.', 409);
+    res.json({ table, previousTable: previous });
+  }
+  app.patch('/api/owner/orders/:id/table', moveTable);
+  app.patch('/api/customer/orders/:slug/:id/table', moveTable);
   app.patch('/api/owner/orders/:id', async (req, res) => {
     const status = req.body?.status;
     const from = new Map([['Preparing', 'Placed'], ['Declined', 'Placed'], ['Ready', 'Preparing'], ['Served', 'Ready']]);
     if (!from.has(status)) invalid('Invalid order status.');
-    const result = await orders.updateOne({ _id: req.params.id, slug: req.restaurant._id, status: from.get(status) },
+    const filter = { _id: req.params.id, slug: req.restaurant._id, status: from.get(status) };
+    if (typeof req.body.table === 'string') filter.table = req.body.table;
+    const result = await orders.updateOne(filter,
       { $set: { status } });
     if (!result.modifiedCount) invalid('Order unavailable or already updated.', 409);
     res.json({ status });

@@ -41,3 +41,6 @@ button.order-btn:hover{background:#263628}
 .customer-page .public-nav{gap:14px}
 @media(max-width:780px){.customer-page .public-nav .live-indicator{display:none}.customer-page .public-nav{padding:0 10px;gap:6px}.cart-nav{gap:2px}.cart-nav button,.cart-nav button.order-btn{font-size:11px;padding:8px 6px;gap:4px}.order-sheet{padding:17px}.side-nav button svg{display:none}}
 @media(max-width:390px){.customer-page .public-nav .brand-lockup span:last-child{display:none}.side-nav .nav-count{display:none}}
+.order-ticket .change-seat { display:block; background:transparent; color:var(--accent); border:0; text-decoration:underline; min-height:44px; cursor:pointer }
+.change-seat-form { padding:12px; margin:12px 0; border:1px solid var(--edge); border-radius:12px }
+.change-seat-form input { display:block; width:100%; padding:10px; font-size:16px; background:var(--paper); color:var(--ink); border:1px solid var(--edge) }

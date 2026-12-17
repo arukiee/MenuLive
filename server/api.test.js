@@ -219,11 +219,28 @@ test('customer checkout validates menu, prevents duplicate orders and isolates r
   assert.equal(tickets[0].email, undefined);
   await other.owner.get('/api/owner/orders').expect(200, []);
   const update = '/api/owner/orders/' + order.id;
+  const movePath = path + '/' + order.id + '/table';
+  const move = (previous, table) => customer.patch(movePath).send({ previous, table });
+  await move('7', '11').expect(400);
+  await other.owner.patch(update + '/table').send({ previous: '7', table: '1' }).expect(409);
+  await move('7', '10').expect(200);
+  await move('7', '1').expect(409);
+  await owner.patch(update).send({ status: 'Preparing', table: '7' }).expect(409);
+  assert.equal((await owner.get('/api/owner/orders')).body[0].table, '10');
   await other.owner.patch(update).send({ status: 'Preparing' }).expect(409);
   for (const status of ['Preparing', 'Ready', 'Served']) {
     await owner.patch(update).send({ status }).expect(200);
+    if (status === 'Preparing') {
+      await move('10', '2').expect(409);
+      await owner.patch(update + '/table').send({ previous: '10', table: '1' }).expect(200);
+      const corrected = (await customer.get(path)).body[0];
+      assert.equal(corrected.table, '1');
+      assert.equal(corrected.total, body.total);
+      assert.equal(corrected._id, order.id);
+    }
     assert.equal((await customer.get(path)).body[0].status, status);
   }
+  await owner.patch(update + '/table').send({ previous: '1', table: '2' }).expect(409);
   await owner.patch('/api/dishes/' + dish.id).send({ available: false }).expect(200);
   await place({ id: randomUUID() }).expect(409);
   const demo = (await customer.get('/api/menus/olive-table')).body.dishes[0];
