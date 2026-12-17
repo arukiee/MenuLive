@@ -4,6 +4,13 @@
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <meta name="theme-color" content="#fbfaf5"/>
+    <script>
+      try {
+        const theme = localStorage.getItem('menulive-theme');
+        if (theme === 'dark' || (!theme && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.dataset.theme = 'dark';
+      } catch {}
+    </script>
     <link rel="icon" href="/olive.svg"/>
     <title>MenuLive</title>
   </head>

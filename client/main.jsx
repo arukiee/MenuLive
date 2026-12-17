@@ -8,10 +8,11 @@ import {
   ArrowDownToLine, ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CircleHelp,
   Clock3, Coffee, Copy, ExternalLink, Eye, ImagePlus, Leaf, LogOut, MapPin, Menu as MenuIcon,
   MoreHorizontal, Pencil, Plus, Search, Settings2, Share2, ShieldCheck, Sparkles, Star,
-  ShoppingBag, Trash2, Upload, UtensilsCrossed, X,
+  Moon, Sun, ShoppingBag, Trash2, Upload, UtensilsCrossed, X,
 } from 'lucide-react';
 import './styles.css';
 import './details.css';
+import './theme.css';
 
 const sampleSlug = 'olive-table';
 const samplePhotos = [
@@ -42,6 +43,20 @@ function DishPhoto({ dish }) {
   }
   return dish.image ? <div className="dish-photo" style={{ backgroundImage: `url(${dish.image})`, backgroundSize: 'cover' }}/>
     : <div className="dish-photo no-photo"><UtensilsCrossed size={24}/></div>;
+}
+
+function ThemeButton() {
+  const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark');
+  useEffect(() => {
+    const theme = dark ? 'dark' : 'light';
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#182014' : '#ebefd9';
+  }, [dark]);
+  const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  return <button type="button" className="theme-switch" aria-label={label} title={label} onClick={() => {
+    try { localStorage.setItem('menulive-theme', dark ? 'light' : 'dark'); } catch {}
+    setDark(!dark);
+  }}>{dark ? <Sun size={18}/> : <Moon size={18}/>}</button>;
 }
 
 function App() {
@@ -96,7 +111,7 @@ function CustomerMenu({ slug }) {
     <header className="public-nav">
       <a className="brand-lockup" href="/"><span className="brand-mark">m</span><span>MenuLive</span></a>
       <div className="live-indicator"><span className={live ? 'live-dot' : 'live-dot offline'} />{live ? 'Live menu' : 'Menu'}</div>
-      {cart.header}
+      {cart.header}<ThemeButton/>
       <a aria-label="Restaurant owners" className="owner-link" href="/owner">Restaurant owners <ArrowUpRight size={15} /></a>
     </header>
 
@@ -252,7 +267,7 @@ function OwnerApp() {
     </aside>
 
     <main className="dashboard-main">
-      <header className="dashboard-topbar"><div className="mobile-brand"><span className="brand-mark">m</span>MenuLive</div><div className="breadcrumb">Workspace <span>/</span> <b>{tab === 'overview' ? 'Overview' : tab === 'menu' ? 'Your menu' : tab === 'orders' ? 'Orders' : 'Restaurant'}</b></div><div className="topbar-actions"><a className="view-menu-link" href={menuUrl} target="_blank" rel="noreferrer"><Eye size={16} /> View menu <ExternalLink size={13} /></a><button className="icon-button mobile-logout" onClick={logout} title="Sign out"><LogOut size={16}/></button></div></header>
+      <header className="dashboard-topbar"><div className="mobile-brand"><span className="brand-mark">m</span>MenuLive</div><div className="breadcrumb">Workspace <span>/</span> <b>{tab === 'overview' ? 'Overview' : tab === 'menu' ? 'Your menu' : tab === 'orders' ? 'Orders' : 'Restaurant'}</b></div><div className="topbar-actions"><ThemeButton/><a className="view-menu-link" href={menuUrl} target="_blank" rel="noreferrer"><Eye size={16} /> View menu <ExternalLink size={13} /></a><button className="icon-button mobile-logout" onClick={logout} title="Sign out"><LogOut size={16}/></button></div></header>
       <div className="dashboard-content">
         {notice && <div className="toast"><Check size={16} />{notice}</div>}
         {tab === 'overview' && <Overview owner={owner} dishes={dishes} availableCount={availableCount} topDish={topDish} qr={qr} menuUrl={menuUrl} />}
@@ -298,7 +313,7 @@ function AuthScreen({ mode, setMode, onEmailSend, onEmailVerify, error, busy }) 
 
   return <main className="auth-page">
     <section className="auth-visual"><div className="auth-visual-overlay" /><a className="brand-lockup auth-brand" href="/"><span className="brand-mark">m</span><span>MenuLive</span></a><div className="auth-quote"><span className="eyebrow">GOOD FOOD, ALWAYS IN SEASON</span><h1>Your menu,<br />in its element.</h1><p>One QR. Every update. A better way to bring your table to life.</p></div><span className="auth-credit">A little more flavour in every detail.</span></section>
-    <section className="auth-form-side"><a href="/" className="mobile-auth-brand"><span className="brand-mark">m</span> MenuLive</a><div className="auth-form-wrap"><span className="eyebrow">{mode === 'login' ? 'WELCOME BACK' : 'LET’S GET STARTED'}</span><h2>{mode === 'login' ? 'Good to see you.' : 'Make it yours.'}</h2><p className="auth-intro">{mode === 'login' ? 'Sign in to keep your menu fresh.' : 'Set up your restaurant in just a moment.'}</p>
+    <section className="auth-form-side"><ThemeButton/><a href="/" className="mobile-auth-brand"><span className="brand-mark">m</span> MenuLive</a><div className="auth-form-wrap"><span className="eyebrow">{mode === 'login' ? 'WELCOME BACK' : 'LET’S GET STARTED'}</span><h2>{mode === 'login' ? 'Good to see you.' : 'Make it yours.'}</h2><p className="auth-intro">{mode === 'login' ? 'Sign in to keep your menu fresh.' : 'Set up your restaurant in just a moment.'}</p>
 
       {!pending ? <form key={mode} className="auth-form" onSubmit={sendCode}>
         {mode === 'register' && <label>Restaurant name<input name="name" placeholder="e.g. The Olive Table" required maxLength="80" /></label>}
@@ -364,14 +379,42 @@ function Overview({ owner, dishes, availableCount, topDish, qr, menuUrl }) {
 
 function MenuManager({ owner, dishes, save, setDishModal }) {
   const [filter, setFilter] = useState('All dishes');
+  const [saving, setSaving] = useState('');
+  const [undo, setUndo] = useState(null);
+
+  async function changeAvailability(dish, available, restoring = false) {
+    if (saving) return;
+    setSaving(dish.id);
+    try {
+      const ok = await save('/api/dishes/' + dish.id, 'PATCH', { available },
+        dish.name + (available ? ' is available' : ' marked sold out'));
+      if (ok) setUndo(restoring ? null : { id: dish.id, available: !available });
+    } finally {
+      setSaving('');
+    }
+  }
+  const last = dishes.find(d => d.id === undo?.id && d.available !== undo.available);
   const [search, setSearch] = useState('');
   const shown = dishes.filter(dish => (filter === 'All dishes' || (filter === 'Available' ? dish.available : !dish.available)) && `${dish.name} ${dish.category}`.toLowerCase().includes(search.toLowerCase()));
   return <>
-    <div className="page-heading"><div><span className="eyebrow">YOUR FOOD, YOUR WAY</span><h1>Your menu<span>.</span></h1><p>Keep every dish up to date. Changes are live straight away.</p></div><button className="primary-button" onClick={() => setDishModal('new')}><Plus size={17} />Add a dish</button></div>
-    <div className="menu-summary-strip"><div><span className="live-dot" /><b>Live menu</b><span>Your customers see updates instantly</span></div><a href={`/m/${owner.slug}`} target="_blank" rel="noreferrer">View public menu <ArrowUpRight size={14} /></a></div>
+    <div className="page-heading"><div><span className="eyebrow">YOUR FOOD, YOUR WAY</span><h1>Your menu<span>.</span></h1><p>Mark a dish sold out to stop new orders. Make it available again anytime.</p></div><button className="primary-button" onClick={() => setDishModal('new')}><Plus size={17} />Add a dish</button></div>
+    <div className="menu-summary-strip"><div><span className="live-dot" /><b>Live menu</b><span>Customers see changes on their next menu refresh</span></div><a href={`/m/${owner.slug}`} target="_blank" rel="noreferrer">View public menu <ArrowUpRight size={14} /></a></div>
     <section className="panel menu-table-panel"><div className="table-toolbar"><div className="table-tabs">{['All dishes', 'Available', 'Sold out'].map(item => <button key={item} className={filter === item ? 'active' : ''} onClick={() => setFilter(item)}>{item}</button>)}</div><label className="table-search"><Search size={15} /><input placeholder="Search dishes" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
+      {last && <div className="availability-undo" role="status">
+        <span>{last.name} · {last.available ? 'Available' : 'Sold out'}</span>
+        <button disabled={!!saving} onClick={() => changeAvailability(last, undo.available, true)}>Undo</button>
+      </div>}
       <div className="dish-table"><div className="table-head"><span>DISH</span><span>CATEGORY</span><span>PRICE</span><span>AVAILABILITY</span><span /></div>
-        {shown.map((dish, index) => <div className="table-row" key={dish.id}><div className="table-dish"><DishPhoto dish={dish} index={dishes.indexOf(dish)} /><span><b>{dish.name}</b><small>{dish.veg ? 'Vegetarian' : 'Non-vegetarian'}{dish.featured ? ' · House favourite' : ''}</small></span></div><span className="table-category">{dish.category}</span><strong className="table-price">{money(dish.price)}</strong><button className={`availability-toggle ${dish.available ? 'on' : ''}`} role="switch" aria-checked={dish.available} onClick={() => save(`/api/dishes/${dish.id}`, 'PATCH', { available: !dish.available }, dish.available ? 'Marked as sold out' : 'Dish is available')}><i /><span>{dish.available ? 'Available' : 'Sold out'}</span></button><button className="icon-button edit-dish" onClick={() => setDishModal(dish)} title={`Edit ${dish.name}`}><Pencil size={15} /></button></div>)}
+        {shown.map((dish, index) => <div className="table-row" key={dish.id}><div className="table-dish"><DishPhoto dish={dish} index={dishes.indexOf(dish)} /><span><b>{dish.name}</b><small>{dish.veg ? 'Vegetarian' : 'Non-vegetarian'}{dish.featured ? ' · House favourite' : ''}</small></span></div><span className="table-category">{dish.category}</span><strong className="table-price">{money(dish.price)}</strong>
+          <div className="stock-control">
+            <span>{dish.available ? 'Available' : 'Sold out'}</span>
+            <button type="button" disabled={!!saving} className={dish.available ? 'stop-sale' : 'resume-sale'}
+              aria-label={(dish.available ? 'Mark sold out' : 'Make available') + ' – ' + dish.name}
+              onClick={() => changeAvailability(dish, !dish.available)}>
+              {saving === dish.id ? 'Saving…' : dish.available ? 'Mark sold out' : 'Make available'}
+            </button>
+          </div>
+          <button className="icon-button edit-dish" onClick={() => setDishModal(dish)} title={`Edit ${dish.name}`}><Pencil size={15} /></button></div>)}
         {!shown.length && <div className="table-empty"><Search size={20} /><span>No dishes match this view.</span></div>}
       </div>
       <div className="table-footer"><span>Showing {shown.length} of {dishes.length} dishes</span><span><span className="live-dot" /> Changes save directly to your live menu</span></div>

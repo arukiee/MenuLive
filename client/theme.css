@@ -1,0 +1,107 @@
+:root {
+  --olive: #475f28;
+  --olive-dark: #30461c;
+  --leaf: #e9efd9;
+  --accent: #405b23;
+  --control: #49652e;
+  --on-control: #fffef5;
+  --edge: #d4dec0;
+  accent-color: var(--control);
+}
+.theme-switch {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--accent);
+  background: var(--leaf);
+}
+.theme-switch:hover { box-shadow: 0 0 0 3px var(--edge) }
+.auth-form-side .theme-switch { position:absolute; top:18px; right:18px; z-index:2 }
+.public-nav,.dashboard-topbar,.sidebar,.menu-summary-strip,.quick-card,.offer-ribbon,
+.cart-card .quick-add,.availability-undo,.order-ticket strong {
+  background:var(--leaf);
+  color:var(--accent);
+  border-color:var(--edge);
+}
+.primary-button,.brand-mark,button.order-btn,.resume-sale,.side-nav button.active,
+.diet-controls button.selected,.table-tabs button.active {
+  background:var(--control);
+  color:var(--on-control);
+  border-color:var(--control);
+}
+.side-nav button.active .nav-count { background:var(--leaf); color:var(--accent) }
+.primary-button:hover,button.order-btn:hover,.resume-sale:hover { background:#354924; color:white }
+.cart-nav button:first-child,.owner-link,.category-nav button.active,.eyebrow { color:var(--accent) }
+.auth-visual .eyebrow,.restaurant-hero .eyebrow { color:#eff5da }
+.auth-page { background:linear-gradient(120deg,#e0e8cd,#fafaf2) }
+.customer-page,.dashboard { background:#f6f7ec }
+
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --paper:#161d13;
+  --ink:#f5f6e9;
+  --muted:#c1c9b4;
+  --line:#414e36;
+  --olive:#c8dc98;
+  --olive-dark:#ecf5d8;
+  --olive-light:#36472b;
+  --leaf:#28371f;
+  --accent:#d1e7a0;
+  --control:#bbd684;
+  --on-control:#1b2911;
+  --edge:#465939;
+  --surface:#222c1d;
+  background:var(--paper);
+  color:var(--ink);
+}
+[data-theme="dark"] :is(.customer-page,.dashboard,.auth-page,.category-nav,.table-head,
+  .order-sheet input,.auth-form input:not([type=checkbox]),.settings-fields input,.editor-grid input,
+  .editor-grid select,.table-search,.table-search input,textarea) {
+  background:var(--paper);
+  color:var(--ink);
+  border-color:var(--edge);
+}
+[data-theme="dark"] :is(.order-sheet,.order-ticket,.panel,.stat-card,.qr-card,.featured-card,
+  .dish-card,.secondary-button,.search-box,.diet-controls,.dish-modal,.upload-box,.photo-upload,
+  .empty-menu button,.toast,.side-live,.quick-icon,.dish-details .icon-button,.nav-count) {
+  background:var(--surface);
+  color:var(--ink);
+  border-color:var(--edge);
+}
+[data-theme="dark"] :is(.stat-views,.permanent-note,.profile-avatar,.top-avatar,.panel-tag,.upload-icon,
+  .side-nav button:not(.active):hover,.icon-button:hover,.photo-preview) {
+  background:var(--leaf);
+  color:var(--accent);
+}
+[data-theme="dark"] :is(.customer-page,.dashboard,.auth-form-side,.order-sheet,.dish-modal,.dish-details)
+  :is(h1,h2,h3,h4,b,strong,label,input,select,textarea,p,small,span,a,button,div,footer)
+  :not(svg):not(path) { border-color:var(--line) }
+[data-theme="dark"] :is(.customer-page,.dashboard,.auth-form-side,.order-sheet,.dish-modal,.dish-details)
+  :is(h1,h2,h3,h4,b,strong,label,input,p,small,span,a,button,div,footer):not(
+    .restaurant-hero *, .featured-label, .brand-mark, .primary-button, .primary-button *,
+    .order-btn, .resume-sale, .stop-sale, .active, .selected, .diet-marker, .form-error,
+    .auth-visual *, .nav-count, [role="alert"], .order-ticket strong, .theme-switch,
+    .quick-add, .eyebrow, .side-nav button.active *, .qr-download) {
+  color:var(--muted);
+}
+[data-theme="dark"] :is(.customer-page,.dashboard,.auth-form-side,.order-sheet,.dish-modal,.dish-details)
+  :is(h1,h2,h3,h4,b,strong,input,label,.brand-lockup,.table-price):not(.restaurant-hero *, .auth-visual *) {
+  color:var(--ink);
+}
+[data-theme="dark"] :is(.order-sheet,.dashboard) [role="alert"] { color:#ffb698 }
+[data-theme="dark"] .category-nav button.active { color:var(--accent); border-color:var(--accent) }
+[data-theme="dark"] input::placeholder { color:#a0ab91 }
+[data-theme="dark"] .order-ticket button+button { background:#834337; color:white }
+[data-theme="dark"] .stock-control .stop-sale { color:#ffccb8; background:#4c3026; border-color:#855741 }
+[data-theme="dark"] .order-sheet button:not(.order-btn) { color:var(--accent) }
+@media(max-width:600px) {
+  .customer-page .public-nav { gap:5px }
+  .public-nav .brand-lockup span:last-child { display:none }
+  .theme-switch { width:34px; height:34px }
+  .auth-form-side .theme-switch { top:12px; right:12px }
+}
