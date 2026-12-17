@@ -2,9 +2,11 @@
 
 An Olive & Cream digital menu built with MongoDB, Express, React and Node.js. Each restaurant gets its own permanent menu path and downloadable QR code. Owners can update dishes, offers, prices and availability while guests browse on their phones. Anyone can browse. Customers sign in by email code to place dine-in orders and track progress.
 
+[Live demo](https://menulive-alpha.vercel.app/) · [Restaurant sign-in](https://menulive-alpha.vercel.app/owner)
+
 ![The Olive Table sample menu](docs/menu.png)
 
-[Owner dashboard](docs/dashboard.png) · [Mobile menu](docs/mobile.png) · [Food photography and prompts](docs/images.md)
+[Owner dashboard with sample data](docs/dashboard.png) · [Mobile menu](docs/mobile.png) · [Food photography and prompts](docs/images.md)
 
 ## Local setup
 
@@ -76,9 +78,9 @@ The default address 127.0.0.1 works only on the computer running the server. For
 
 ## Verification and limitations
 
-Run `npm test` for ten integration tests against a temporary MongoDB database. They cover logout, email OTP registration and login, account isolation, dish changes, stable menu URLs, category constraints, invalid uploads private analytics, checkout and order status changes. A simulated inbox captures codes without sending email. Follow the demo above to check live updates in two browser windows.
+Run `npm test` for 13 tests against a temporary MongoDB database. They cover logout, email OTP registration and login, account isolation, dish changes, stable menu URLs, category constraints, invalid uploads, meal availability, private analytics, checkout and order status changes. A simulated inbox captures codes without sending email. Follow the demo above to check live updates in two browser windows.
 
-Views count opens, including repeats. Peak browsing hours use Indian Standard Time. The local server distributes events in one Node process. The Vercel build polls the menu every 15 seconds. Multiple servers would need a shared message system. Each owner manages one restaurant with up to 200 dishes. Online payments and scheduled menus are outside the current version.
+Views count opens, including repeats. Peak browsing hours use Indian Standard Time. The local server distributes events in one Node process. The Vercel build polls the menu every 15 seconds. Multiple servers would need a shared message system. Each owner manages one restaurant with up to 200 dishes. Meal schedules use fixed India time windows. Online payments are outside the current version.
 
 ## AI development experience
 
