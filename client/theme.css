@@ -96,7 +96,6 @@
 [data-theme="dark"] :is(.order-sheet,.dashboard) [role="alert"] { color:#ffb698 }
 [data-theme="dark"] .category-nav button.active { color:var(--accent); border-color:var(--accent) }
 [data-theme="dark"] input::placeholder { color:#a0ab91 }
-[data-theme="dark"] .order-ticket button+button { background:#834337; color:white }
 [data-theme="dark"] .stock-control .stop-sale { color:#ffccb8; background:#4c3026; border-color:#855741 }
 [data-theme="dark"] .order-sheet button:not(.order-btn) { color:var(--accent) }
 @media(max-width:600px) {

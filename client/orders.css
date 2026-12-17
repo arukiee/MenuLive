@@ -22,8 +22,18 @@ button.order-btn:hover{background:#263628}
 .ticket-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:15px;margin-top:16px}
 .order-ticket{background:white;border:1px solid #dedfd5;border-radius:14px;padding:16px;font-size:14px;overflow-wrap:anywhere}
 .order-ticket strong{background:#edf0e8;color:#40553c;padding:5px 9px;border-radius:8px}
-.order-ticket button{margin:6px 7px 0 0}
-.order-ticket button+button{background:#834337}
+.order-ticket>.order-line:first-child strong{margin-left:auto}
+.ticket-options{display:grid;place-items:center;flex:none;width:44px;height:44px;background:transparent;border:1px solid var(--edge);border-radius:50%;color:var(--accent)}
+.ticket-options:hover{background:var(--leaf)}
+.ticket-action{border-top:1px solid var(--edge);padding-top:16px;margin-top:18px}
+.ticket-action button,.ticket-review~button{width:100%;min-height:48px;justify-content:center}
+.ticket-review{display:grid;gap:7px;padding:16px;border-radius:12px;background:var(--leaf);color:var(--accent);margin:16px 0}
+.ticket-review b:last-child{margin-top:6px}
+.order-sheet button.review-cancel{border:1px solid var(--edge);border-radius:10px}
+.review-confirm,.review-danger{margin-top:24px}
+.order-sheet button.review-decline,.order-sheet button.review-danger{display:flex;align-items:center;gap:10px;border-radius:10px}
+.dashboard .order-ticket .order-sheet button.review-decline{color:#922e22;background:#fff1ea;border:1px solid #e8b7aa}
+.dashboard .order-ticket .order-sheet button.review-danger{color:white;background:#992f22}
 .order-sheet [role=alert],.order-list [role=alert]{color:#9c3925}
 .customer-page .public-nav{gap:14px}
 @media(max-width:780px){.customer-page .public-nav .live-indicator{display:none}.customer-page .public-nav{padding:0 10px;gap:6px}.cart-nav{gap:2px}.cart-nav button,.cart-nav button.order-btn{font-size:11px;padding:8px 6px;gap:4px}.order-sheet{padding:17px}.side-nav button svg{display:none}}

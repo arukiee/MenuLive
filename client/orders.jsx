@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ShoppingBag, X } from 'lucide-react';
+import { Ban, Check, ChefHat, CircleCheck, Ellipsis, ShoppingBag, X } from 'lucide-react';
 import './orders.css';
 
 const send = (body, method = 'POST') => ({ method, body: JSON.stringify(body) });
-const steps = { Placed: ['Preparing', 'Declined'], Preparing: ['Ready'], Ready: ['Served'] };
-const labels = { Preparing: 'Start preparing', Declined: 'Decline', Ready: 'Mark ready', Served: 'Mark served' };
+const steps = { Placed: 'Preparing', Preparing: 'Ready', Ready: 'Served' };
+const labels = { Preparing: 'Start preparing', Declined: 'Decline order', Ready: 'Mark ready', Served: 'Mark served' };
+const icons = { Preparing: ChefHat, Ready: Check, Served: CircleCheck, Declined: Ban };
 
 function Sheet({ title, close, children }) {
   const ref = useRef(null);
@@ -16,16 +17,69 @@ function Sheet({ title, close, children }) {
 }
 
 function Ticket({ order, money, update }) {
+  const [review, setReview] = useState(null);
+  const [armed, setArmed] = useState(false);
+  // Ignore a second tap when a confirmation opens under the same finger.
+  useEffect(() => {
+    setArmed(false);
+    if (!review || review === 'options') return;
+    const timer = setTimeout(() => setArmed(true), 650);
+    return () => clearTimeout(timer);
+  }, [review]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const next = update && steps[order.status];
+  const Icon = icons[next];
+  const decline = review === 'Declined';
+  const shortId = order._id.slice(0, 8);
+  useEffect(() => { setReview(null); setError(''); }, [order.status]);
+  async function confirm() {
+    if (saving || !armed || !review) return;
+    setSaving(true);
+    try {
+      await update(order._id, review);
+      setReview(null);
+    } catch (err) { setError(err.message); }
+    finally { setSaving(false); }
+  }
   return <article className="order-ticket">
     {!update && <b>{order.restaurantName || order.slug}</b>}
-    <div className="order-line"><b>Table {order.table}</b><strong>{order.status}</strong></div>
-    <small>#{order._id.slice(0, 8)} · {new Date(order.createdAt).toLocaleString()}</small>
+    <div className="order-line"><b>Table {order.table}</b><strong>{order.status}</strong>
+      {next === 'Preparing' && <button className="ticket-options" disabled={saving} aria-haspopup="dialog"
+        aria-label={'More options for table ' + order.table} title="More order options"
+        onClick={() => setReview('options')}><Ellipsis size={21}/></button>}
+    </div>
+    <small>#{shortId} · {new Date(order.createdAt).toLocaleString()}</small>
     {order.items.map(line => <div key={line.id} className="order-line">
       <span>{line.quantity} × {line.name}</span><span>{money(line.quantity * line.price)}</span>
     </div>)}
     <div className="order-line"><b>Total</b><b>{money(order.total)}</b></div>
-    {update && steps[order.status]?.map(status => <button className="order-btn" key={status}
-      onClick={() => update(order._id, status)}>{labels[status]}</button>)}
+    {next && <div className="ticket-action">
+      <button className="order-btn" disabled={saving} aria-haspopup="dialog" onClick={() => setReview(next)}>
+        <Icon size={18}/>{labels[next]}
+      </button>
+    </div>}
+    {review && <Sheet key={review} title={review === 'options' ? 'Order options' : labels[review] + '?'}
+      close={() => { if (!saving) { setReview(null); setError(''); } }}>
+      <div className="ticket-review">
+        <b>Table {order.table} · #{shortId}</b>
+        {order.items.map(item => <div key={item.id}>{item.quantity} × {item.name}</div>)}
+        <b>Total {money(order.total)}</b>
+      </div>
+      {review === 'options' ?
+        <button className="review-decline" onClick={() => setReview('Declined')}><Ban size={17}/>Decline order…</button>
+        : <>
+          <p>{decline ? 'The customer will see this order as declined. This cannot be undone.' :
+            'The customer will see the status change to ' + review + '.'}</p>
+          {error && <p role="alert">{error}</p>}
+          <button className="review-cancel" disabled={saving} onClick={() => { setReview(null); setError(''); }}>
+            {decline ? 'Keep order' : 'Cancel'}
+          </button>
+          <button className={decline ? 'review-danger' : 'order-btn review-confirm'} disabled={!armed || saving || !!error} onClick={confirm}>
+            {saving ? 'Saving…' : decline ? 'Confirm decline' : labels[review] + ' · Table ' + order.table}
+          </button>
+        </>}
+    </Sheet>}
   </article>;
 }
 
@@ -47,8 +101,9 @@ export function Orders({ request, money, slug }) {
     return () => { active = false; clearInterval(timer); };
   }, [url, version]);
   async function update(id, status) {
-    try { await request(url + '/' + id, send({ status }, 'PATCH')); refresh(v => v + 1); }
-    catch (err) { setError(err.message); }
+    await request(url + '/' + id, send({ status }, 'PATCH'));
+    setOrders(list => list.map(order => order._id === id ? { ...order, status } : order));
+    refresh(v => v + 1);
   }
   return <section className="order-list">
     {!slug && <><h2>Orders</h2><small>Active tables first · Refreshes every 8 seconds</small></>}
