@@ -116,7 +116,7 @@ export function Orders({ request, money, slug }) {
     refresh(v => v + 1);
   }
   return <section className="order-list">
-    {!slug && <><h2>Orders</h2><small>Refreshes every 8 seconds</small></>}
+    {!slug && <><h1>Orders</h1><small>Refreshes every 8 seconds</small></>}
     <div className="order-views" role="group" aria-label="Order view">
       <button type="button" aria-pressed={!history} onClick={() => setHistory(false)}>Current ({current.length})</button>
       <button type="button" aria-pressed={history} onClick={() => setHistory(true)}>History ({past.length})</button>
@@ -124,7 +124,7 @@ export function Orders({ request, money, slug }) {
     {history && !slug && <small>Latest 30 served or declined orders</small>}
     {error && <p role="alert">{error}</p>}
     {!orders && !error && <p>Loading orders…</p>}
-    {orders && !visible.length && <p role="status">{history ? 'No past orders yet.' : 'No current orders.'}
+    {orders && !visible.length && <p role="status">{history ? 'Completed orders will appear here. Check Current for active orders.' : slug ? 'Choose a dish from the menu to start an order.' : 'Share your live menu to start receiving orders.'}
       {!history && past.length > 0 && ' See History for past orders.'}</p>}
     <div className="ticket-grid">{visible.map(order => <Ticket key={order._id} order={order} money={money} move={move} update={slug ? null : update}/>)}</div>
   </section>;
@@ -207,10 +207,10 @@ export function useCart(slug, menu, request, money, demo) {
   return {
     add: dish => { change(dish.id, 1); show('Your cart'); },
     header: <div className="cart-nav">
-      <button onClick={() => user ? show('My orders') : login(false)}>{user ? 'My orders' : 'Customer login'}</button>{cartButton}
+      <button onClick={() => user ? show('My orders') : login(false)}>{user ? 'My orders' : 'Sign in'}</button>{cartButton}
     </div>,
+    floating: !!count && !page && <button className="order-btn cart-float" onClick={() => show('Your cart')}>View cart ({count}) · {money(total)}</button>,
     panel: <>
-      {!!count && !page && <button className="order-btn cart-float" onClick={() => show('Your cart')}>View cart ({count}) · {money(total)}</button>}
       {page && <Sheet title={page} close={() => { setOfferStatus(''); show(''); }}>
         {offerStatus && <p role="status">{offerStatus === 'sent' ? 'Offer emailed separately.' :
           offerStatus === 'limited' ? 'One offer email per café per day.' : 'Signed in. Offer email unavailable.'}</p>}

@@ -218,13 +218,46 @@ test('analytics count menu opens and dish selections separately and stay private
   const menu = (await request(app).get(url)).body;
   assert.equal(menu.dishes.length, 9);
   const dishId = menu.dishes[0].id;
-  await request(app).post(url + '/views').send({}).expect(204);
-  await request(app).post(url + '/views').send({ dishId }).expect(204);
+  for (let visit = 0; visit < 2; visit++) {
+    await request(app).post(url + '/views').send({}).expect(204);
+    await request(app).post(url + '/views').send({ dishId }).expect(204);
+  }
   const { stats } = (await owner.get('/api/owner')).body;
-  assert.equal(stats.views, 1);
-  assert.equal(stats.dishes[dishId], 1);
-  assert.equal(Object.values(stats.hours).reduce((a,b) => a+b, 0), 1);
+  assert.equal(stats.views, 2);
+  assert.equal(stats.dishes[dishId], 2);
+  assert.equal(Object.values(stats.hours).reduce((a,b) => a+b, 0), 2);
   assert.equal((await request(app).get(url)).body.stats, undefined);
+});
+
+test('analytics reject invalid and cross-restaurant dish IDs without mixing counters', async t => {
+  const analyticsApp = createApp(client.db('analytics_tests'),
+    async (email, code) => inbox.set(email, code));
+  t.after(() => analyticsApp.locals.closeStreams());
+  const first = await register(true, analyticsApp);
+  const second = await register(true, analyticsApp);
+  const firstMenu = (await request(analyticsApp).get(first.url)).body;
+  const secondMenu = (await request(analyticsApp).get(second.url)).body;
+  const firstDish = firstMenu.dishes[0];
+  const otherDish = secondMenu.dishes.find(dish =>
+    !firstMenu.dishes.some(candidate => candidate.id === dish.id));
+  assert.ok(otherDish);
+
+  const views = first.url + '/views';
+  for (const dishId of ['bad-id', 42, null]) {
+    await request(analyticsApp).post(views).send({ dishId }).expect(400);
+  }
+  await request(analyticsApp).post(views).send({ dishId: otherDish.id }).expect(404);
+  await request(analyticsApp).post(views).send({}).expect(204);
+  await request(analyticsApp).post(views).send({ dishId: firstDish.id }).expect(204);
+
+  const firstStats = (await first.owner.get('/api/owner')).body.stats;
+  const secondStats = (await second.owner.get('/api/owner')).body.stats;
+  assert.equal(firstStats.views, 1);
+  assert.equal(firstStats.dishes[firstDish.id], 1);
+  assert.equal(Object.values(firstStats.hours).reduce((a, b) => a + b, 0), 1);
+  assert.equal(secondStats.views, 0);
+  assert.deepEqual(secondStats.dishes, {});
+  assert.deepEqual(secondStats.hours, {});
 });
 
 test('checkout binds retries to the original cart and table, even after a table move', async t => {

@@ -1,48 +1,13 @@
-.cart-nav,.order-line,.order-btn{display:flex;align-items:center;gap:10px}
-.cart-nav{margin-left:auto}
-.cart-nav button,.order-sheet button,.order-ticket button,.cart-float,.quick-add,.detail-add{cursor:pointer;font:600 13px 'DM Sans',sans-serif}
-.cart-nav button:first-child,.order-sheet button:not(.order-btn),.quick-add{border:0;background:none;color:#40553c;padding:9px}
-button.order-btn{display:inline-flex;justify-content:center;border:0;background:#354a36;color:white;border-radius:9px;padding:11px 16px}
-button.order-btn:hover{background:#263628}
-.order-sheet button:disabled{opacity:.45;cursor:default}
-.cart-card{display:flex;flex-direction:column;min-width:0}
-.cart-card .dish-card{width:100%;flex:1}
-.cart-card .quick-add{align-self:flex-end;background:#edf0e8;border-radius:0 0 10px 10px;margin-right:10px;padding:7px 14px}
-.detail-add{display:flex!important;width:100%;margin-top:18px}
-.cart-float{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:15;box-shadow:0 5px 24px #162a2340;white-space:nowrap}
-.order-sheet{width:min(440px,94vw);max-height:90dvh;overflow:auto;margin:auto;border:0;border-radius:20px;background:#fffef9;color:#28382b;padding:24px;font-size:14px;overflow-wrap:anywhere}
-.order-sheet::backdrop{background:#14241cb0}
-.order-sheet h2,.order-list h2{font:500 28px Fraunces,serif;margin:0}
-.order-sheet p,.order-list p{margin:14px 0;color:#606a5e;line-height:1.5}
-.order-sheet input{box-sizing:border-box;display:block;width:100%;font:inherit;font-size:16px;border:1px solid #cdd3c6;padding:12px;border-radius:9px;margin:7px 0 14px}
-.order-sheet form>.order-btn,.order-sheet .continue-menu{width:100%;margin-top:8px}
-.offer-choice{display:flex;align-items:flex-start;gap:12px;padding:14px;background:var(--leaf);border-radius:12px;cursor:pointer;line-height:1.5}
-.order-sheet .offer-choice input{width:20px;height:20px;margin:0;flex:none}
-.offer-choice small{display:block;margin-top:4px}
-.order-line{justify-content:space-between;margin:10px 0}
-.cart-row{border-bottom:1px solid #dddcd4;padding:10px 0}
-.cart-row button{margin:0 3px}
-.ticket-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:15px;margin-top:16px}
-.order-ticket{background:white;border:1px solid #dedfd5;border-radius:14px;padding:16px;font-size:14px;overflow-wrap:anywhere}
-.order-ticket strong{background:#edf0e8;color:#40553c;padding:5px 9px;border-radius:8px}
-.order-ticket>.order-line:first-child strong{margin-left:auto}
-.ticket-action{border-top:1px solid var(--edge);padding-top:16px;margin-top:18px}
-.ticket-action button{width:100%;min-height:48px;justify-content:center}
-.order-sheet [role=alert],.order-list [role=alert]{color:#9c3925}
-.customer-page .public-nav{gap:14px}
-@media(max-width:780px){.customer-page .public-nav .live-indicator{display:none}.customer-page .public-nav{padding:0 10px;gap:6px}.cart-nav{gap:2px}.cart-nav button,.cart-nav button.order-btn{font-size:11px;padding:8px 6px;gap:4px}.order-sheet{padding:17px}.side-nav button svg{display:none}}
-@media(max-width:390px){.customer-page .public-nav .brand-lockup span:last-child{display:none}.side-nav .nav-count{display:none}}
-.order-ticket .change-seat { display:block; background:transparent; color:var(--accent); border:0; text-decoration:underline; min-height:44px; cursor:pointer }
-.change-seat-form { padding:12px; margin:12px 0; border:1px solid var(--edge); border-radius:12px }
-.change-seat-form input { display:block; width:100%; padding:10px; font-size:16px; background:var(--paper); color:var(--ink); border:1px solid var(--edge) }
-
-.order-ticket .ticket-decline {
-  display:flex; align-items:center; justify-content:center; gap:7px;
-  margin:12px 0 18px auto; min-height:44px; padding:0 16px;
-  border:1px solid #c9806e; border-radius:10px; background:#fff3ef; color:#922e22;
-}
-[data-theme="dark"] .dashboard .order-ticket button.ticket-decline { background:#462822; color:#ffc9ba; border-color:#b47162 }
-.order-ticket button:disabled { opacity:.6; cursor:wait }
-.order-views{display:grid;grid-template-columns:1fr 1fr;gap:5px;max-width:390px;margin:16px 0 12px;padding:5px;border-radius:14px;background:var(--leaf)}
-.order-list .order-views button{border:none;background:transparent;border-radius:10px;min-height:46px;cursor:pointer;font-size:14px;font-weight:600;color:var(--accent)}
-.order-list .order-views button[aria-pressed=true]{background:var(--control)!important;color:var(--on-control)!important}
+.order-line { gap:8px; font-size:15px }
+.order-line>span:first-child { flex:1 }
+.order-line>span:last-child { font-weight:600 }
+.order-sheet[open],.change-seat-form,.cart-row { display:grid; gap:var(--gap) }
+.order-ticket { padding:18px }
+.order-ticket .order-line:first-child { padding-bottom:12px; border-bottom:var(--border) }
+.order-sheet .order-ticket { background:var(--bg2) }
+.ticket-decline { justify-self:end; margin-bottom:12px }
+.ticket-decline::before { border-color:var(--terracotta) }
+.ticket-action { margin-top:12px }
+.order-line>div { display:flex; align-items:center; gap:6px; flex-wrap:wrap }
+.offer-choice { align-items:start }
+.offer-choice small { display:block }
