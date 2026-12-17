@@ -1,0 +1,28 @@
+{
+  "name": "menulive",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "build": "vite build client",
+    "start": "npm run build && node --env-file-if-exists=.env server/start.js",
+    "test": "node --test --test-concurrency=1"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.2.0",
+    "@fontsource-variable/fraunces": "^5.2.0",
+    "express": "^5.1.0",
+    "lucide-react": "^0.548.0",
+    "mongodb": "^6.20.0",
+    "mongodb-memory-server-core": "^10.3.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "sharp": "^0.34.5"
+  },
+  "devDependencies": {
+    "supertest": "^7.1.4",
+    "vite": "^7.2.0"
+  }
+}

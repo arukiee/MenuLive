@@ -1,0 +1,44 @@
+:root { font-family: 'DM Sans Variable',sans-serif; --serif: 'Fraunces Variable',Georgia,serif }
+.hero-copy h1,.hero-kicker,.hero-details,.dish-name-line h4,.featured-info h4,.page-heading h1 { overflow-wrap: anywhere; }
+.dish-photo { display: grid; position: relative; place-items: center; overflow: hidden; background-image: none }
+.dish-photo.no-photo { color: #657451; background-color: #eeeede }
+.tile-crop { position:absolute; width:100%; aspect-ratio:1; background-image:url('/images/menu.png'); background-size:300% 300%; transform:scale(1.015) }
+.photo-preview .dish-photo { width:100%;height:100% }
+.dish-details { border:0; padding:0; width:min(92vw,460px); max-height:90vh; border-radius:15px; background:var(--paper); color:var(--ink) }
+.dish-details::backdrop { background:#1d241acc }
+.dish-details .dish-photo { width:100%; aspect-ratio:1.5 }
+.dish-details .icon-button { position:absolute; right:14px; top:14px; width:36px; height:36px; background:white; border-radius:50% }
+.dish-details section { padding:24px; overflow-wrap:anywhere }
+.dish-details h2 { margin:10px 0; font:450 28px var(--serif) }
+.dish-details p { line-height:1.55; margin:12px 0; color:#565c4e }
+.dish-details strong { color:var(--olive) }
+.dish-card-copy p,.featured-card>p { color:#606551; font-size:13px }
+.mobile-logout { display:none }
+.customer-page .category-nav button,.customer-page .search-box input,.customer-page .diet-controls button,
+.owner-link,.hero-details span,.public-nav .live-indicator,.dashboard .stat-foot,.dashboard .popular-name b,
+.dashboard .view-menu-link,.dashboard .page-heading p,.dashboard .side-nav button { font-size:13px }
+.customer-page .eyebrow,.dashboard .eyebrow,.dashboard .stat-top,.dashboard .side-label { font-size:10px }
+.featured-info h4,.dish-card-copy h4 { overflow-wrap:anywhere }
+.dashboard .hour-bar { min-height:0 }
+.dashboard .popular-name span,.dashboard .qr-copy p,.dashboard .quick-card p,.customer-page .section-note { font-size:12px }
+.customer-page .hero-copy h1 { font-size:clamp(40px,6vw,80px) }
+.customer-page .hero-kicker {font-size:12px}
+@media(max-width:760px) {
+  .mobile-logout { display:inline-flex }
+  .featured-card .dish-photo { height:100%; min-height:125px }
+  .customer-page .hero-copy h1 { font-size:clamp(38px,11vw,58px) }
+  .dashboard .side-nav button { font-size:11px }
+  .customer-page .featured-section .section-note,.customer-page .live-indicator { display:none }
+  .customer-page .owner-link { font-size:12px }
+  .customer-page .category-nav { overflow-x:auto; white-space:nowrap }
+  .customer-page .category-nav button { flex-shrink:0 }
+  .customer-page .restaurant-hero { min-height:270px }
+  .customer-page .hero-copy { padding:54px 0 86px }
+  .customer-page .featured-card>p { font-size:12px }
+}
+@media(max-width:450px) {
+  .side-nav button svg,.sidebar-brand .brand-mark,.nav-count {display:none}
+}
+@media(prefers-reduced-motion:reduce) {
+  *, *::after, *::before { animation:none!important; transition:none!important }
+}
