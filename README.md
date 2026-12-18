@@ -2,7 +2,7 @@
 
 ## Problem
 
-Printed menus become outdated when dishes, prices or availability change. Reprinting takes time and money, while dine-in orders and kitchen updates can be difficult to coordinate.
+Restaurants frequently face challenges in managing menus, maintaining order accuracy, and providing timely customer service, especially during peak hours and staff shortages. Traditional printed menus require repeated reprinting whenever prices, dishes, or availability change, making menu management inefficient and costly. Furthermore, the conventional ordering process depends heavily on serving staff, which can lead to communication errors, incorrect orders, and longer customer waiting times.
 
 ## Solution
 
