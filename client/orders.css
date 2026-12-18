@@ -34,7 +34,13 @@
   padding-bottom:calc(var(--pad) + var(--safe-bottom));
   border-radius:var(--panel) var(--panel) 0 0;
 }
+.sheet-grip {
+  width:40px; height:4px; justify-self:center; border-radius:var(--pill);
+  background:var(--mute);
+}
 @media(prefers-reduced-motion:no-preference) {
+  .order-sheet { translate:0 var(--pull,0px); transition:translate .18s ease-out }
+  .order-sheet[data-dragging] { transition:none }
   .order-sheet[open] { animation:slide-up .22s ease-out }
 }
 @keyframes slide-up { from { transform:translateY(100%) } }

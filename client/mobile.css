@@ -5,7 +5,7 @@
 }
 .customer-page > .browse-menu {
   right:var(--pad); width:64px; height:64px; flex-direction:column; gap:1px;
-  padding:0; border-radius:50%; background:var(--ink); color:var(--bg);
+  padding:0; border-radius:50%; background:var(--brass); color:var(--dark-bg);
   border:var(--border);
 }
 .customer-page > .browse-menu::before { content:none }

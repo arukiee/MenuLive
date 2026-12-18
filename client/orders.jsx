@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Ban, Check, ChefHat, CircleCheck, ShoppingBag, X } from 'lucide-react';
 import './orders.css';
+import { tappedBackdrop } from './dialog.js';
 import { validTable, tableHint } from '../shared/tables.js';
 
 const send = (body, method = 'POST') => ({ method, body: JSON.stringify(body) });
@@ -11,7 +12,57 @@ const icons = { Preparing: ChefHat, Ready: Check, Served: CircleCheck };
 function Sheet({ title, close, children }) {
   const ref = useRef(null);
   useEffect(() => { ref.current.showModal(); }, []);
-  return <dialog className="order-sheet" ref={ref} aria-label={title} onCancel={e => { e.preventDefault(); close(); }}>
+  const swipeable = title === 'My orders' || title === 'Order placed' || title === 'Demo complete';
+  const onDismiss = useRef(close);
+  useEffect(() => { onDismiss.current = close; }, [close]);
+  useEffect(() => {
+    const sheet = ref.current;
+    sheet.scrollTop = 0;
+    if (!swipeable) return;
+    let start, distance = 0;
+    function reset() {
+      start = null;
+      distance = 0;
+      sheet.removeAttribute('data-dragging');
+      sheet.style.removeProperty('--pull');
+    }
+    function begin(event) {
+      reset();
+      if (event.touches.length === 1 && sheet.scrollTop <= 0 && !event.target.closest('input,textarea,select')) {
+        start = event.touches[0];
+      }
+    }
+    function move(event) {
+      if (!start) return;
+      const finger = event.touches[0];
+      const dy = finger.clientY - start.clientY;
+      if (!distance && Math.abs(dy) < 6) return;
+      if (dy <= 0 || Math.abs(finger.clientX - start.clientX) > dy || sheet.scrollTop > 0) return reset();
+      if (event.cancelable) event.preventDefault();
+      distance = dy;
+      sheet.dataset.dragging = 'true';
+      sheet.style.setProperty('--pull', distance + 'px');
+    }
+    function end() {
+      const dismiss = distance >= 72;
+      reset();
+      if (dismiss) onDismiss.current();
+    }
+    sheet.addEventListener('touchstart', begin);
+    sheet.addEventListener('touchmove', move, { passive:false });
+    sheet.addEventListener('touchend', end);
+    sheet.addEventListener('touchcancel', reset);
+    return () => {
+      reset();
+      sheet.removeEventListener('touchstart', begin);
+      sheet.removeEventListener('touchmove', move);
+      sheet.removeEventListener('touchend', end);
+      sheet.removeEventListener('touchcancel', reset);
+    };
+  }, [title, swipeable]);
+  return <dialog className="order-sheet" ref={ref} aria-label={title} onCancel={e => { e.preventDefault(); close(); }}
+    onClick={event => { if (tappedBackdrop(event)) close(); }}>
+    {swipeable && <span className="sheet-grip" aria-hidden="true"/>}
     <div className="order-line"><h2>{title}</h2><button className="icon-button" aria-label="Close" onClick={close}><X size={18}/></button></div>
     {children}
   </dialog>;

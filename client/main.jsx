@@ -1,6 +1,7 @@
 import { validTable } from '../shared/tables.js';
 import { periods, serviceAt, inService } from '../shared/meals.js';
 import { useCart, Orders } from './orders.jsx';
+import { tappedBackdrop } from './dialog.js';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import QRCode from 'qrcode';
@@ -223,7 +224,7 @@ function CustomerMenu({ slug }) {
       </div>
 
       <dialog className="category-picker" ref={chooser} aria-label="Browse menu"
-        onClick={event => { if (event.target === chooser.current) chooser.current.close(); }}>
+        onClick={event => { if (tappedBackdrop(event)) chooser.current.close(); }}>
         <div className="picker-body">
           <div className="picker-heading"><h2>Browse menu</h2>
             <button aria-label="Close menu" onClick={() => chooser.current.close()}><X size={20}/></button>
@@ -284,7 +285,8 @@ function CustomerMenu({ slug }) {
 function DishDetails({ dish, close, add }) {
   const ref = React.useRef(null);
   useEffect(() => { ref.current.showModal(); }, []);
-  return <dialog className="dish-details" ref={ref} onCancel={close} aria-labelledby="detail-title">
+  return <dialog className="dish-details" ref={ref} onCancel={close} aria-labelledby="detail-title"
+    onClick={event => { if (tappedBackdrop(event)) close(); }}>
     <DishPhoto dish={dish}/>
     <button className="icon-button" onClick={close} aria-label="Close dish"><X size={18}/></button>
     <section>
