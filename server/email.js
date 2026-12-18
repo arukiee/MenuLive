@@ -1,8 +1,17 @@
 import nodemailer from 'nodemailer';
 
-export async function sendEmailCode(email, code) {
-  return sendMail(email, 'Your MenuLive verification code',
-    'Your MenuLive code is ' + code + '. It expires in five minutes. Do not share it with anyone.', code);
+export async function sendEmailCode(email, code, intent) {
+  const purpose = {
+    login: 'restaurant sign-in',
+    register: 'restaurant registration',
+    customer: 'customer sign-in',
+  }[intent];
+  if (!purpose) throw new Error('Missing verification purpose');
+  return sendMail(email, 'MenuLive ' + purpose + ' code',
+    'Your MenuLive code is ' + code + '.\n\n' +
+    'Enter it on the MenuLive ' + purpose + ' screen within five minutes. ' +
+    'Use only the latest code you requested.\n\n' +
+    'Do not share this code. If you did not request it, you can ignore this email.', code);
 }
 
 export async function sendOffer(email, menu) {
@@ -29,6 +38,6 @@ async function sendMail(email, subject, text, code) {
     connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000,
   });
   await mail.sendMail({
-    from: SMTP_USER, to: email, subject, text,
+    from: { name: 'MenuLive', address: SMTP_USER }, to: email, subject, text,
   });
 }

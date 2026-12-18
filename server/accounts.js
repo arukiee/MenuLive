@@ -137,7 +137,7 @@ export function installAccounts(app, db, deliver = sendEmailCode, deliverOffer =
     const _id = hash(email + intent);
     await codes.replaceOne({ _id }, challenge, { upsert: true });
     try {
-      await deliver(email, code);
+      await deliver(email, code, intent);
     } catch {
       await codes.deleteOne({ _id, hash: challenge.hash });
       invalid('Email delivery unavailable. Check the server mail settings.', 503);

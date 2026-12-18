@@ -143,7 +143,7 @@ function Ticket({ order, money, update, move }) {
   </article>;
 }
 
-function useOrderFeed(request, url, watch = true) {
+export function useOrderFeed(request, url, watch = true) {
   const [orders, setOrders] = useState(null);
   const [error, setError] = useState('');
   const [version, refresh] = useState(0);
@@ -156,7 +156,7 @@ function useOrderFeed(request, url, watch = true) {
     let active = true;
     let loading = false;
     async function load() {
-      if (loading || document.hidden) return;
+      if (loading || (document.hidden && url !== '/api/owner/orders')) return;
       loading = true;
       try {
         const data = await request(url);
@@ -177,8 +177,7 @@ function useOrderFeed(request, url, watch = true) {
   return { orders, setOrders, error, refresh, move, url };
 }
 
-export function Orders({ request, money }) {
-  const feed = useOrderFeed(request, '/api/owner/orders');
+export function Orders({ request, money, feed }) {
   return <OrderList feed={feed} money={money} request={request}/>;
 }
 

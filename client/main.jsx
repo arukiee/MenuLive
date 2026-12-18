@@ -1,6 +1,7 @@
 import { validTable } from '../shared/tables.js';
 import { periods, serviceAt, inService } from '../shared/meals.js';
-import { useCart, Orders } from './orders.jsx';
+import { useCart, Orders, useOrderFeed } from './orders.jsx';
+import { useOrderSound } from './orderSound.js';
 import { tappedBackdrop } from './dialog.js';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -11,13 +12,14 @@ import {
   ArrowDownToLine, ArrowLeft, ArrowUpRight, BarChart3, Check, ChevronDown, CircleHelp,
   Clock3, Coffee, Copy, ExternalLink, Eye, ImagePlus, Leaf, LogOut, MapPin, Menu as MenuIcon,
   MoreHorizontal, Pencil, Plus, Search, Settings2, Share2, ShieldCheck, Sparkles, Star,
-  Moon, Sun, ShoppingBag, Trash2, Upload, UtensilsCrossed, X,
+  Moon, Sun, ShoppingBag, Trash2, Upload, UtensilsCrossed, X, Volume2, VolumeX,
 } from 'lucide-react';
 import './styles.css';
 import './details.css';
 import './theme.css';
 import './mobile.css';
 import './menu.css';
+import './workspace.css';
 
 const sampleSlug = 'olive-table';
 const samplePhotos = [
@@ -301,6 +303,9 @@ function DishDetails({ dish, close, add }) {
 
 function OwnerApp() {
   const [owner, setOwner] = useState(null);
+  const feed = useOrderFeed(request, owner ? '/api/owner/orders' : null);
+  const sound = useOrderSound(feed.orders);
+  const pending = feed.orders?.filter(order => order.status === 'Placed').length || 0;
   const [session, setSession] = useState('checking');
   const [sessionError, setSessionError] = useState('');
   const generation = React.useRef(0);
@@ -433,19 +438,26 @@ function OwnerApp() {
       <nav className="side-nav" aria-label="Restaurant workspace">
         <button aria-current={tab === 'overview' ? 'page' : undefined} className={tab === 'overview' ? 'active' : ''} onClick={() => setTab('overview')}><BarChart3 size={17} />Overview</button>
         <button aria-current={tab === 'menu' ? 'page' : undefined} className={tab === 'menu' ? 'active' : ''} onClick={() => setTab('menu')}><UtensilsCrossed size={17} />Your menu <span className="nav-count">{dishes.length}</span></button>
-        <button aria-current={tab === 'orders' ? 'page' : undefined} className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}><ShoppingBag size={17}/>Orders</button>
+        <button aria-current={tab === 'orders' ? 'page' : undefined} className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}><ShoppingBag size={17}/>Orders{pending > 0 && <span className="pending-count">{pending}</span>}</button>
         <button aria-current={tab === 'restaurant' ? 'page' : undefined} className={tab === 'restaurant' ? 'active' : ''} onClick={() => setTab('restaurant')}><Settings2 size={17} />Restaurant</button>
       </nav>
     </aside>
 
     <main className="dashboard-main" key={tab} inert={dishModal ? true : undefined}>
-      <header className="dashboard-topbar"><div className="mobile-brand"><span className="brand-mark">m</span>MenuLive</div><div className="topbar-actions"><ThemeButton/><a className="icon-button" aria-label="Open live menu" title="Open live menu" href={menuUrl} target="_blank" rel="noreferrer"><ExternalLink size={17}/></a><button className="icon-button mobile-logout" disabled={busy} onClick={logout} title="Sign out"><LogOut size={16}/></button></div></header>
-      <div className="dashboard-content">
+      <header className="dashboard-topbar"><div className="mobile-brand"><span className="brand-mark">m</span>MenuLive</div><div className="topbar-actions">
+        <button className="icon-button sound-toggle" role="switch" aria-label="New order sound"
+          aria-checked={sound.enabled} title={sound.enabled ? 'Mute new orders' : 'Enable new order sound'}
+          onClick={sound.toggle}>
+          {sound.enabled ? <Volume2 size={18}/> : <VolumeX size={18}/>}
+          <span>Sound {sound.enabled ? 'on' : 'off'}</span>
+        </button>
+        <ThemeButton/><a className="icon-button" aria-label="Open live menu" title="Open live menu" href={menuUrl} target="_blank" rel="noreferrer"><ExternalLink size={17}/></a><button className="icon-button mobile-logout" disabled={busy} onClick={logout} title="Sign out"><LogOut size={16}/></button></div></header>
+      <div className="dashboard-content" data-section={tab}>
         {sessionError && <p role="alert">{sessionError}</p>}
         {notice && <div className="toast" role="status"><Check size={16} />{notice}</div>}
         {tab === 'overview' && <Overview owner={owner} dishes={dishes} availableCount={availableCount} qr={qr} menuUrl={menuUrl} />}
         {tab === 'menu' && <MenuManager owner={owner} dishes={dishes} save={save} setDishModal={setDishModal} />}
-        {tab === 'orders' && <Orders request={request} money={money}/>}
+        {tab === 'orders' && <Orders request={request} money={money} feed={feed}/>}
         {tab === 'restaurant' && <RestaurantSettings owner={owner} save={save} qr={qr} menuUrl={menuUrl} />}
       </div>
     </main>
