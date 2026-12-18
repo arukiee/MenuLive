@@ -285,7 +285,7 @@ function CustomerMenu({ slug }) {
 function DishDetails({ dish, close, add }) {
   const ref = React.useRef(null);
   useEffect(() => { ref.current.showModal(); }, []);
-  return <dialog className="dish-details" ref={ref} onCancel={close} aria-labelledby="detail-title"
+  return <dialog className={dish.available ? 'dish-details' : 'dish-details sold-out'} ref={ref} onCancel={close} aria-labelledby="detail-title"
     onClick={event => { if (tappedBackdrop(event)) close(); }}>
     <DishPhoto dish={dish}/>
     <button className="icon-button" onClick={close} aria-label="Close dish"><X size={18}/></button>
