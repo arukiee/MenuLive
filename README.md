@@ -42,8 +42,9 @@ The **customer menu** opens OTP Demo Cafe. Orders placed there reach its live da
 ---
 
 ## Application Architecture
+<img width="3820" height="6024" alt="image" src="https://github.com/user-attachments/assets/8cb894cd-d735-4aef-8483-65a438f9168c" />
 
-[![Architecture diagram of arukiee/menulive](https://gitdiagram.com/arukiee/menulive/diagram.png)](https://gitdiagram.com/arukiee/menulive?utm_source=readme&utm_medium=picture)### API Overview
+### API Overview
 
 | Endpoint | Purpose |
 | --- | --- |
