@@ -269,15 +269,13 @@ function CustomerMenu({ slug }) {
         <h3>{filtered ? 'No matching dishes' : 'No dishes listed yet'}</h3>
         <p>{filtered ? 'Try another search or clear your filters.' : 'Ask the restaurant when the next menu starts.'}</p>
       </div>}
-      <footer className="customer-footer"><span className="footer-stamp">M</span><div><b>{menu.name}</b><span>Thoughtfully made. Happily shared.</span></div><span className="footer-powered">{live ? 'Live menu' : 'Reconnecting'} <span className={live ? 'live-dot' : 'live-dot offline'} /></span></footer>
+      {!live && <small role="status">Reconnecting to the menu…</small>}
     </div>
     </div>
-    <div className="menu-actions">
-      {cart.floating}
-      <button className="browse-menu" aria-label="Menu" aria-haspopup="dialog" onClick={() => chooser.current.showModal()}>
-        <MenuIcon size={19}/><span>Menu</span>
-      </button>
-    </div>
+    {cart.floating}
+    <button className="browse-menu" aria-label="Menu" aria-haspopup="dialog" onClick={() => chooser.current.showModal()}>
+      <MenuIcon size={19}/><span>Menu</span>
+    </button>
     {cart.panel}
     {current && <DishDetails add={cart.add} dish={current} close={() => setSelected('')}/>}
   </main>;

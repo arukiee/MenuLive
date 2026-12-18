@@ -68,7 +68,7 @@ label { display:grid; gap:6px; font-weight:500 }
 label small { font-weight:400 }
 .form-error,[role=alert],.delete-button,.ticket-decline { color:var(--terracotta) }
 .hero,.restaurant-hero,.panel,.stat-card,.order-ticket,.permanent-note,.menu-summary-strip,
-.auth-form-wrap,.cart-card,.featured-card,.empty-menu,.offer-ribbon,.toast {
+.auth-form-wrap,.empty-menu,.offer-ribbon,.toast {
   border:var(--border); background:var(--card); border-radius:var(--panel); padding:var(--pad);
 }
 .hero,.restaurant-hero { background:var(--hero) }
@@ -78,7 +78,7 @@ label small { font-weight:400 }
 .table-footer,.stock-control,.section-title,.menu-summary-strip {
   display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
 }
-.tag,.featured-label,.order-ticket strong {
+.tag,.order-ticket strong {
   color:var(--highlight); border:1px solid var(--brass); border-radius:var(--pill);
   padding:3px 9px; font-size:var(--label); font-weight:500;
 }

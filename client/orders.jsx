@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Ban, Check, ChefHat, CircleCheck, ShoppingBag, X } from 'lucide-react';
+import { ArrowRight, Ban, Check, ChefHat, CircleCheck, ShoppingBag, X } from 'lucide-react';
 import './orders.css';
 import { validTable, tableHint } from '../shared/tables.js';
 
@@ -42,6 +42,17 @@ function TableCorrection({ order, move }) {
     </form>;
 }
 
+const progress = ['Placed', 'Preparing', 'Ready', 'Served'];
+
+function OrderProgress({ status }) {
+  if (!progress.includes(status)) return null;
+  return <ol className="order-progress" aria-label="Order progress">
+    {progress.map((step, index) => <li key={step}
+      aria-current={step === status ? 'step' : undefined}
+      className={index <= progress.indexOf(status) ? 'reached' : ''}>{step}</li>)}
+  </ol>;
+}
+
 function Ticket({ order, money, update, move }) {
   const [saving, setSaving] = useState('');
   const [error, setError] = useState('');
@@ -59,8 +70,9 @@ function Ticket({ order, money, update, move }) {
   }
   return <article className="order-ticket">
     {!update && <b>{order.restaurantName || order.slug}</b>}
-    <div className="order-line"><b>Table {order.table}</b><strong>{order.status}</strong>
+    <div className="order-line"><b>Table {order.table}</b><strong aria-live="polite">{order.status}</strong>
     </div>
+    {!update && <OrderProgress status={order.status}/>}
     {next === 'Preparing' && <button className="ticket-decline" disabled={!!saving}
       onClick={() => advance('Declined')}><Ban size={16}/>{saving === 'Declined' ? 'Declining…' : 'Decline'}</button>}
     <small>#{shortId} · {new Date(order.createdAt).toLocaleString()}</small>
@@ -80,32 +92,51 @@ function Ticket({ order, money, update, move }) {
   </article>;
 }
 
-export function Orders({ request, money, slug }) {
-  const url = slug ? '/api/customer/orders/' + slug : '/api/owner/orders';
+function useOrderFeed(request, url, watch = true) {
   const [orders, setOrders] = useState(null);
-  const [history, setHistory] = useState(false);
-  const current = orders?.filter(order => steps[order.status]) ?? [];
-  const past = orders?.filter(order => !steps[order.status]) ?? [];
-  const visible = history ? past : current;
   const [error, setError] = useState('');
   const [version, refresh] = useState(0);
   useEffect(() => {
+    if (!url) {
+      setOrders(null);
+      setError('');
+      return;
+    }
     let active = true;
+    let loading = false;
     async function load() {
+      if (loading || document.hidden) return;
+      loading = true;
       try {
         const data = await request(url);
         if (active) { setOrders(data); setError(''); }
       } catch (err) { if (active) setError(err.message); }
+      finally { loading = false; }
     }
     load();
-    const timer = setInterval(load, 8000);
-    return () => { active = false; clearInterval(timer); };
-  }, [url, version]);
+    const timer = watch && setInterval(load, 8000);
+    document.addEventListener('visibilitychange', load);
+    return () => { active = false; clearInterval(timer); document.removeEventListener('visibilitychange', load); };
+  }, [url, version, watch, request]);
   async function move(order, table) {
     const result = await request(url + '/' + order._id + '/table', send({ previous: order.table, table }, 'PATCH'));
     setOrders(list => list.map(item => item._id === order._id ? { ...item, ...result } : item));
     refresh(v => v + 1);
   }
+  return { orders, setOrders, error, refresh, move, url };
+}
+
+export function Orders({ request, money }) {
+  const feed = useOrderFeed(request, '/api/owner/orders');
+  return <OrderList feed={feed} money={money} request={request}/>;
+}
+
+function OrderList({ feed, request, money, slug }) {
+  const { orders, setOrders, error, refresh, move, url } = feed;
+  const [history, setHistory] = useState(false);
+  const current = orders?.filter(order => steps[order.status]) ?? [];
+  const past = orders?.filter(order => !steps[order.status]) ?? [];
+  const visible = history ? past : current;
   // The next ticket can shift under a finger after a decline.
   const lastTap = useRef(0);
   async function update(id, status, table) {
@@ -150,6 +181,14 @@ export function useCart(slug, menu, request, money, demo) {
   const [checkout, setCheckout] = useState(false);
   const [offerOptIn, setOfferOptIn] = useState(false);
   const [offerStatus, setOfferStatus] = useState('');
+  const [tracking, setTracking] = useState(false);
+  const feed = useOrderFeed(request, user ? '/api/customer/orders/' + slug : null,
+    tracking || page === 'My orders');
+  const active = feed.orders?.filter(order => steps[order.status]) || [];
+  const latest = feed.orders?.find(order => order._id === receipt?._id) || receipt;
+  useEffect(() => {
+    if (feed.orders) setTracking(active.length > 0);
+  }, [feed.orders, active.length]);
   const id = useRef(newId());
   useEffect(() => { request('/api/customer/me').then(r => setUser(r.email)).catch(() => {}); }, []);
   useEffect(() => { try { sessionStorage.setItem(key, JSON.stringify(cart)); } catch {} }, [cart, key]);
@@ -209,6 +248,8 @@ export function useCart(slug, menu, request, money, demo) {
     run(async () => {
       const items = lines.map(l => ({ id: l.id, quantity: l.quantity, price: l.dish.price }));
       const result = await request('/api/customer/orders/' + slug, send({ id: id.current, table, items }));
+      feed.setOrders(list => [result, ...(list || []).filter(item => item._id !== result._id)]);
+      feed.refresh(v => v + 1);
       setReceipt(result); setCart({}); id.current = newId(); open(demo ? 'Demo complete' : 'Order placed');
     });
   }
@@ -238,7 +279,15 @@ export function useCart(slug, menu, request, money, demo) {
     header: <div className="cart-nav">
       <button onClick={() => user ? show('My orders') : login(false)}>{user ? 'My orders' : 'Sign in'}</button>{cartButton}
     </div>,
-    floating: !!count && !page && <button className="order-btn cart-float" onClick={() => show('Your cart')}>View cart ({count}) · {money(total)}</button>,
+    floating: !page && (count > 0 ?
+      <button className="order-btn cart-float" onClick={() => show('Your cart')}>
+        <span aria-live="polite">{count} {count === 1 ? 'item' : 'items'}<b>{money(total)}</b></span>
+        <strong>View cart <ArrowRight size={16}/></strong>
+      </button> : user && active.length > 0 &&
+      <button className="order-btn cart-float" onClick={() => show('My orders')}>
+        <span aria-live="polite">{feed.error ? 'Reconnecting' : active.length > 1 ? active.length + ' orders' : active[0].status}</span>
+        <strong>Track order <ArrowRight size={16}/></strong>
+      </button>),
     panel: <>
       {page && <Sheet title={page} close={() => { setOfferStatus(''); show(''); }}>
         {offerStatus && <p role="status">{offerStatus === 'sent' ? 'Offer emailed separately.' :
@@ -257,9 +306,9 @@ export function useCart(slug, menu, request, money, demo) {
         </form>}
         {page === 'My orders' && <>
           <p>{menu.name} · Current visit<br/>{user}</p><button disabled={busy} onClick={() => run(async () => {
-            await request('/api/customer/logout', send({})); setUser(''); setEmail(''); setOfferOptIn(false); setCart({}); setTable(''); open('');
+            await request('/api/customer/logout', send({})); setUser(''); setEmail(''); setOfferOptIn(false); setReceipt(null); setCart({}); setTable(''); open('');
           })}>Sign out</button>
-          <Orders {...{ slug, request, money }}/>
+          <OrderList {...{ slug, request, money, feed }}/>
         </>}
         {page === 'Your cart' && (!count ? <p>Your cart is empty. Choose a dish to get started.</p> : <form onSubmit={place}>
           <p>{menu.name}</p>
@@ -286,14 +335,15 @@ export function useCart(slug, menu, request, money, demo) {
           </label>}
           {!user && <><small>Verify your email to order. Your cart and table will be saved.</small>{emailFields}</>}
           {unavailable && <p role="alert">Remove unavailable dishes to continue.</p>}
-          <button className="order-btn" disabled={busy || (user && invalidTable) || unavailable}>
+          <button type="submit" className="order-btn" disabled={busy || (user && invalidTable) || unavailable}>
             {!user ? (busy ? 'Sending code…' : 'Email me a code') : busy ? 'Placing order…' :
               (demo ? 'Place demo order' : 'Place order') + (invalidTable ? '' : ' · Table ' + table.trim()) + ' · ' + money(total)}
           </button>
         </form>)}
         {['Order placed', 'Demo complete'].includes(page) && <>
-          <p>{demo ? 'Demo receipt saved for this visit. No order was sent to a restaurant.' : 'Your restaurant received the order. Check My orders for updates.'}</p>
-          <Ticket order={receipt} money={money}/>
+          <p>{demo ? 'Demo receipt saved for this visit. No order was sent to a restaurant.' : 'Your order updates here every 8 seconds.'}</p>
+          {feed.error && <p role="alert">{feed.error}</p>}
+          <Ticket order={latest} money={money} move={demo ? null : feed.move}/>
           <button className="order-btn" onClick={() => show('My orders')}>View my orders</button>
         </>}
         {error && <p role="alert">{error}</p>}

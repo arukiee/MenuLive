@@ -38,3 +38,22 @@
   .order-sheet[open] { animation:slide-up .22s ease-out }
 }
 @keyframes slide-up { from { transform:translateY(100%) } }
+.order-progress {
+  display:flex; margin:0; padding:0; gap:4px;
+  list-style:none; font-size:var(--label); color:var(--secondary);
+}
+.order-progress li { flex:1; min-width:max-content; text-align:center }
+.order-progress li::before {
+  content:""; display:block; height:6px; margin-bottom:6px;
+  border-radius:var(--pill); background:var(--line);
+}
+.order-progress .reached::before { background:var(--lime) }
+.order-progress [aria-current] { font-weight:600; color:var(--lime) }
+.order-sheet .order-ticket {
+  background:none; border:0; padding:12px 0; border-top:var(--border); border-radius:0;
+}
+.order-sheet .cart-row { gap:4px }
+.order-sheet .cart-row button { color:var(--lime) }
+.order-sheet .cart-row button::before { background:none; border:none }
+.order-sheet form .order-btn[type=submit] { position:sticky; bottom:0 }
+.order-sheet form { scroll-padding-bottom:72px }
