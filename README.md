@@ -93,7 +93,6 @@ This builds the React client (`vite build client`) and starts the Express server
 - **Public sample menu**: [http://127.0.0.1:3100/](http://127.0.0.1:3100/)
 - **Owner workspace**: [http://127.0.0.1:3100/owner](http://127.0.0.1:3100/owner)
 
-Press `Ctrl+C` to stop. Restart with `npm start` after making changes to rebuild the frontend.
 
 > **Testing QR codes on phones**: `127.0.0.1` is only reachable from the local machine. On a trusted local network, set `HOST` in `.env` to your machine's LAN IP, restart, and open the owner page via that IP before downloading the QR. For production deployments, set `VITE_PUBLIC_URL` to your HTTPS origin (without a trailing slash) prior to building.
 
