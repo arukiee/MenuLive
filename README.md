@@ -15,9 +15,7 @@ The proposed system introduces a QR-based digital menu platform with the followi
 - Direct customer ordering: Allows customers to browse dishes and place orders directly through their devices, reducing their dependence on serving staff.
 - Improved order accuracy: Minimizes communication gaps between customers, servers, and kitchen staff by capturing orders digitally.
 
-**Try the live demo first.** Browse The Olive Table without signing in. Add a dish, open the cart and verify your email to try checkout. Demo receipts expire after 24 hours and never reach a kitchen.
 
-The **customer menu** opens OTP Demo Cafe. Orders placed there reach its live dashboard. To test both sides with your own restaurant, open the **restaurant dashboard**, create an account and select the sample menu during setup. Then choose **Open live menu**.
 
 [Local setup](#setup--installation) · [Walkthrough](#walkthrough) · [Testing](#testing--known-limitations) · [Code0 experience](#ai-development-experience-code0) · [Photography prompts](docs/images.md)
 
