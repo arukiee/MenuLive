@@ -21,8 +21,8 @@ The **customer menu** opens OTP Demo Cafe. Orders placed there reach its live da
 ## Features & Functionality
 
 - **QR menus.** Each restaurant has a permanent menu URL. Owners can download its QR code and edit prices, photos, offers and availability. Open menus receive updates through server-sent events locally or by polling every 15 seconds on Vercel.
-- **Meal schedules.** Dishes can be available all day or during breakfast (7–11 am), lunch (11 am–4 pm) or dinner (4 pm–midnight) in India. Checkout checks availability and prices again on the server.
 - **Customer ordering.** Guests can search by name, category or description, filter by diet and availability, and adjust quantities beside each dish. Checkout validates the table number and protects against duplicate submissions. **My orders** shows the current visit at that restaurant.
+- **Meal schedules.** Dishes can be available all day or during breakfast (7–11 am), lunch (11 am–4 pm) or dinner (4 pm–midnight) in India. Checkout checks availability and prices again on the server.
 - **Kitchen tickets.** The dashboard checks for orders every eight seconds. A new ticket can trigger a two-note chime. Staff can decline a placed order or move it through **Preparing → Ready → Served**. Completed and declined tickets move to History.
 - **Accounts and offers.** Six-digit email codes expire after five minutes. Owners and customers have separate sessions using HTTP-only cookies. Registration validates the phone number format. Customers can opt into an offer email, limited to one per café per day.
 - **Photos.** Uploaded PNG, JPEG and WebP files are checked for format, size and pixel count, then converted to WebP.
