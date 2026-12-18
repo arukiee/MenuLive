@@ -43,21 +43,7 @@ The **customer menu** opens OTP Demo Cafe. Orders placed there reach its live da
 
 ## Application Architecture
 
-```text
-Browser (React 19 / Vite)
-  ├── / & /m/:slug   ──▶ GET /api/menus/:slug · SSE /api/menus/:slug/events · POST /api/menus/:slug/views
-  ├── Customer Cart  ──▶ POST /api/email/send & /verify ─▶ POST/GET /api/customer/orders/:slug
-  └── /owner         ──▶ Email OTP Auth ─▶ PATCH /api/owner · CRUD /api/dishes · PATCH /api/owner/orders/:id
-                                                │
-                                     Express 5 API (server/)
-                                                │
-                                     MongoDB (menulive DB)
-                                     ├── restaurants (menus, dishes, revisions, stats)
-                                     ├── orders (tickets, idempotent receipts, TTL demo orders)
-                                     ├── sessions & emailCodes & sendLimits (TTL-indexed auth)
-                                     └── images (transcoded WebP binary buffers)
-```
-
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/arukiee/menulive?utm_source=readme&utm_medium=badge)
 ### API Overview
 
 | Endpoint | Purpose |
