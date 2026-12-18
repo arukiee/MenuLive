@@ -76,7 +76,8 @@ function ThemeButton() {
     setDark(!dark);
   }}>
     <span className="theme-track" aria-hidden="true">
-      <Sun size={16}/><Moon size={16}/>
+      <span className="theme-thumb" />
+      <Sun size={17}/><Moon size={17}/>
     </span>
   </button>;
 }
@@ -93,6 +94,7 @@ function CustomerMenu({ slug }) {
   const chooser = React.useRef(null);
   const categoryBar = React.useRef(null);
   const [diet, setDiet] = useState('All');
+  const [availableOnly, setAvailableOnly] = useState(false);
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
   const [live, setLive] = useState(false);
@@ -139,11 +141,22 @@ function CustomerMenu({ slug }) {
     };
   }, [slug]);
 
-  const matches = (menu?.dishes || []).filter(dish =>
-    (diet === 'All' || (diet === 'Veg' ? dish.veg : !dish.veg)) &&
-    `${dish.name} ${dish.description} ${dish.category}`.toLowerCase().includes(query.toLowerCase()));
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const filtered = terms.length > 0 || diet !== 'All' || availableOnly || category !== 'All';
+  const matches = (menu?.dishes || []).filter(dish => {
+    if (availableOnly && !dish.available) return false;
+    if (diet !== 'All' && (diet === 'Veg') !== dish.veg) return false;
+    const text = [dish.name, dish.description, dish.category].join(' ').toLowerCase();
+    return terms.every(term => text.includes(term));
+  });
+  function resetFilters() {
+    setQuery('');
+    setCategory('All');
+    setDiet('All');
+    setAvailableOnly(false);
+    categoryBar.current?.scrollTo(0, 0);
+  }
   const visible = matches.filter(dish => category === 'All' || dish.category === category);
-  const featured = visible.filter(dish => dish.available && dish.featured);
   function chooseCategory(item) {
     setCategory(item);
     chooser.current.close();
@@ -200,9 +213,14 @@ function CustomerMenu({ slug }) {
 
       <nav ref={categoryBar} className="category-nav" aria-label="Menu categories">
         {['All', ...menu.categories].map(item => <button key={item} aria-pressed={category === item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)}>{item}</button>)}
-        <span className="dish-count">{visible.length} items</span>
       </nav>
-      <div className="menu-results" />
+      <div className="spread menu-results">
+        <button aria-pressed={availableOnly} onClick={() => setAvailableOnly(value => !value)}>
+          {availableOnly && <Check size={14}/>} Available now
+        </button>
+        <small role="status">{visible.length} {visible.length === 1 ? 'dish' : 'dishes'}</small>
+        {filtered && <button onClick={resetFilters}>Clear filters</button>}
+      </div>
 
       <dialog className="category-picker" ref={chooser} aria-label="Browse menu"
         onClick={event => { if (event.target === chooser.current) chooser.current.close(); }}>
@@ -218,52 +236,46 @@ function CustomerMenu({ slug }) {
               {item === 'All' ? 'All dishes' : item}<span>{count}</span>
             </button>;
           })}
-          {!matches.length && <button className="picker-row" onClick={() => {
-            setDiet('All'); setQuery(''); chooseCategory('All');
+          {filtered && <button className="picker-row" onClick={() => {
+            resetFilters(); chooseCategory('All');
           }}>Clear filters</button>}
         </div>
       </dialog>
-
-      {featured.length > 0 && category === 'All' && !query && <section className="featured-section">
-        <div className="section-title"><div><h3>From our kitchen <Star size={16} fill="currentColor" /></h3></div></div>
-        <div className="featured-grid">{featured.slice(0, 3).map(dish => {
-          const index = menu.dishes.indexOf(dish);
-          return <button className="featured-card" key={dish.id} onClick={() => recordDish(dish)}>
-            <DishPhoto dish={dish} index={index} /><span className="featured-label"><Star size={12} fill="currentColor" /> House favourite</span>
-            <DishMeta dish={dish} />
-            <h4>{dish.name}</h4>
-            <p>{dish.description}</p>
-          </button>;
-        })}</div>
-      </section>}
 
       {sections.map(section => {
         const dishes = visible.filter(dish => dish.category === section);
         if (!dishes.length) return null;
         return <section className="category-section" key={section}>
           <div className="section-title"><div><h3>{section}</h3></div><span className="section-note">{dishes.length} {dishes.length === 1 ? 'dish' : 'dishes'}</span></div>
-          <div className="dish-grid">{dishes.map(dish => {
-            const index = menu.dishes.indexOf(dish);
-            return <div className="cart-card" key={dish.id}><button className={`dish-card ${dish.available ? '' : 'sold-out'}`} key={dish.id} onClick={() => recordDish(dish)}>
-              <DishPhoto dish={dish} index={index} />
-              <div className="dish-card-copy">
-                <DishMeta dish={dish} />
-                <h4>{dish.name}</h4>
-                <p>{dish.description}</p>
-              </div>
-            </button>{dish.available && <button className="quick-add" aria-label={'Add to cart: ' + dish.name} onClick={() => cart.add(dish)}>+ Add to cart</button>}</div>;
-          })}</div>
+          <div className="dish-grid">{dishes.map(dish => (
+            <article className="cart-card" key={dish.id}>
+              <button className={dish.available ? 'dish-card' : 'dish-card sold-out'}
+                onClick={() => recordDish(dish)} aria-label={'View details for ' + dish.name}>
+                <div className="dish-card-copy">
+                  <DishMeta dish={dish} />
+                  <h4>{dish.name}</h4>
+                  {dish.featured && <span className="featured-label"><Star size={13} fill="currentColor"/> House favourite</span>}
+                  <p>{dish.description}</p>
+                </div>
+                <DishPhoto dish={dish} />
+              </button>
+              {dish.available && cart.controls(dish)}
+            </article>
+          ))}</div>
         </section>;
       })}
 
-      {!visible.length && <div className="empty-menu"><Search size={22} /><h3>Nothing on the menu just yet</h3><p>Try a different search or category.</p><button onClick={() => { setQuery(''); setCategory('All'); setDiet('All'); }}>Clear filters</button></div>}
+      {!visible.length && <div className="empty-menu"><Search size={22} />
+        <h3>{filtered ? 'No matching dishes' : 'No dishes listed yet'}</h3>
+        <p>{filtered ? 'Try another search or clear your filters.' : 'Ask the restaurant when the next menu starts.'}</p>
+      </div>}
       <footer className="customer-footer"><span className="footer-stamp">M</span><div><b>{menu.name}</b><span>Thoughtfully made. Happily shared.</span></div><span className="footer-powered">{live ? 'Live menu' : 'Reconnecting'} <span className={live ? 'live-dot' : 'live-dot offline'} /></span></footer>
     </div>
     </div>
     <div className="menu-actions">
       {cart.floating}
-      <button className="browse-menu" aria-haspopup="dialog" onClick={() => chooser.current.showModal()}>
-        <MenuIcon size={19}/> Menu
+      <button className="browse-menu" aria-label="Menu" aria-haspopup="dialog" onClick={() => chooser.current.showModal()}>
+        <MenuIcon size={19}/><span>Menu</span>
       </button>
     </div>
     {cart.panel}

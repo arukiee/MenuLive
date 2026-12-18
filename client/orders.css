@@ -11,3 +11,30 @@
 .order-line>div { display:flex; align-items:center; gap:6px; flex-wrap:wrap }
 .offer-choice { align-items:start }
 .offer-choice small { display:block }
+.dish-quantity {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-top:var(--gap);
+  color:var(--lime);
+  font-weight:600;
+}
+.dish-quantity button { font-size:20px }
+.table-picker {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(44px,1fr));
+  gap:6px;
+}
+.table-picker button { padding:0 }
+
+.order-sheet {
+  margin:auto auto 0;
+  width:min(100%,480px);
+  max-height:82dvh;
+  padding-bottom:calc(var(--pad) + var(--safe-bottom));
+  border-radius:var(--panel) var(--panel) 0 0;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .order-sheet[open] { animation:slide-up .22s ease-out }
+}
+@keyframes slide-up { from { transform:translateY(100%) } }

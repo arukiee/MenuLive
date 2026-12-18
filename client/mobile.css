@@ -1,11 +1,17 @@
-/* Keep the action row outside the scrolling menu. */
-.customer-page { display:flex; flex-direction:column; height:100dvh; padding:0 }
-.public-scroll { overflow:auto; flex:1; padding:calc(12px + var(--safe-top)) var(--pad) 0 }
+.customer-page { position:relative; display:flex; flex-direction:column; height:100dvh; padding:0 }
+.public-scroll { overflow:auto; flex:1; padding:calc(12px + var(--safe-top)) var(--pad) calc(96px + var(--safe-bottom)); scroll-padding-bottom:calc(96px + var(--safe-bottom)) }
 .menu-actions {
+  position:absolute; inset:auto 0 0; pointer-events:none; z-index:2;
   display:flex; align-items:center; justify-content:flex-end; gap:var(--gap);
   padding:8px var(--pad) calc(8px + var(--safe-bottom));
 }
-.menu-actions .browse-menu { flex:none }
+.menu-actions button { pointer-events:auto }
+.menu-actions .browse-menu {
+  flex:none; width:64px; height:64px; flex-direction:column; gap:1px;
+  padding:0; border-radius:50%; background:var(--ink); color:var(--bg);
+  border:var(--border);
+}
+.menu-actions .browse-menu::before { content:none }
 .menu-actions .cart-float { flex:1 }
 @media(max-width:400px) {
   .public-nav .brand-mark { width:32px; height:32px }

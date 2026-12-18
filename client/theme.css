@@ -1,3 +1,15 @@
+/* Animate the shared palette so gradients and borders follow the same fade. */
+@property --bg { syntax:"<color>"; inherits:true; initial-value:transparent }
+@property --bg2 { syntax:"<color>"; inherits:true; initial-value:transparent }
+@property --card { syntax:"<color>"; inherits:true; initial-value:transparent }
+@property --line { syntax:"<color>"; inherits:true; initial-value:transparent }
+@property --ink { syntax:"<color>"; inherits:true; initial-value:transparent }
+@property --mute { syntax:"<color>"; inherits:true; initial-value:transparent }
+@property --lime { syntax:"<color>"; inherits:true; initial-value:transparent }
+@property --lime-ink { syntax:"<color>"; inherits:true; initial-value:transparent }
+@property --brass { syntax:"<color>"; inherits:true; initial-value:transparent }
+@property --terracotta { syntax:"<color>"; inherits:true; initial-value:transparent }
+
 :root {
   --qr-dark:#0c1511;
   --qr-light:#f5f1e6;
@@ -48,7 +60,8 @@
 .theme-track {
   display:flex;
   align-items:center;
-  justify-content:space-around;
+  justify-content:space-between;
+  padding-inline:6.5px;
   position:relative;
   width:60px;
   height:36px;
@@ -56,21 +69,33 @@
   background:var(--bg2);
   border:var(--border);
 }
-.theme-track::before {
-  content:"";
+.theme-thumb {
+  display:grid;
+  place-items:center;
   position:absolute;
   left:2px;
   width:26px;
   height:26px;
   background:var(--lime);
+  color:var(--lime-ink);
   border-radius:var(--pill);
 }
-.theme-track svg { position:relative }
-.theme-switch[aria-checked=true] .theme-track::before { transform:translateX(28px) }
+.theme-track svg { position:relative; color:var(--ink) }
+.theme-switch[aria-checked=true] .theme-thumb { transform:translateX(28px) }
 .theme-switch[aria-checked=false] .lucide-sun,
 .theme-switch[aria-checked=true] .lucide-moon { color:var(--lime-ink) }
+.theme-switch[aria-checked=true] .lucide-sun { transform:rotate(45deg) scale(.9) }
+.theme-switch[aria-checked=false] .lucide-moon { transform:rotate(-20deg) scale(.9) }
 @media(prefers-reduced-motion:no-preference) {
-  .theme-track::before { transition:transform .24s }
+  :root {
+    transition-property:--bg, --bg2, --card, --line, --ink, --mute, --lime, --lime-ink, --brass, --terracotta;
+    transition-duration:.32s;
+    transition-timing-function:ease-in-out;
+  }
+  .theme-thumb {
+    transition:transform .32s cubic-bezier(.4,0,.2,1);
+  }
+  .theme-track svg { transition:transform .32s ease }
   .meter i { transform-origin:left; animation:grow .55s ease-out }
   .live-dot:not(.offline) { animation:pulse .55s ease-out }
 }
