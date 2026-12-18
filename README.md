@@ -1,7 +1,6 @@
 # MenuLive
 
-**[Live demo](https://menulive-alpha.vercel.app/) · [Customer menu](https://menulive-alpha.vercel.app/m/otp-demo-cafe-96af8464ac) · [Restaurant dashboard](https://menulive-alpha.vercel.app/owner) · [GitHub repository](https://github.com/arukiee/MenuLive)**
-
+**[Live demo](https://menulive-alpha.vercel.app/) · [Restaurant dashboard](https://menulive-alpha.vercel.app/owner) ·
 MenuLive lets restaurants update a QR menu without reprinting it. Guests scan the code, browse dishes and place dine-in orders from their phones. The kitchen receives each ticket on a desktop dashboard and updates guests as their food is prepared. MenuLive uses MongoDB, Express, React and Node.js.
 
 **Try the live demo first.** Browse The Olive Table without signing in. Add a dish, open the cart and verify your email to try checkout. Demo receipts expire after 24 hours and never reach a kitchen.
