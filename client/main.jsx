@@ -185,7 +185,6 @@ function CustomerMenu({ slug }) {
       <a className="brand-lockup" href="/"><span className="brand-mark">m</span><span>MenuLive</span></a>
       <div className="live-indicator"><span className={live ? 'live-dot' : 'live-dot offline'} />{live ? 'Live menu' : 'Menu'}</div>
       {cart.header}<ThemeButton/>
-      <a aria-label="Restaurant owners" className="owner-link" href="/owner">Restaurant owners <ArrowUpRight size={15} /></a>
     </header>
 
     <section className="restaurant-hero">

@@ -35,8 +35,6 @@
 /* Public menu */
 .public-nav { display:flex; align-items:center; justify-content:space-between; gap:4px; margin-bottom:12px }
 .public-nav .brand-lockup>span:last-child,.public-nav .live-indicator,.footer-stamp { display:none }
-.owner-link { font-size:0; gap:0 }
-.owner-link svg { width:20px; height:20px }
 .cart-nav { display:flex; flex:1; justify-content:center; align-items:center; gap:4px }
 .cart-nav button { flex:none; font-size:var(--label); padding:0 8px; white-space:nowrap }
 .cart-nav .order-btn { width:auto; min-height:44px; border-radius:var(--pill); background:transparent; box-shadow:none }
