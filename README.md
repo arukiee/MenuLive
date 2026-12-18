@@ -160,4 +160,7 @@ The [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemNam
 SCAN QR
 
 <img width="200" height="200" alt="image" src="https://github.com/user-attachments/assets/54933634-62d0-4c2f-a404-d497dbadcead" />
+
+
+
 [Live demo](https://menulive-alpha.vercel.app/) · [Restaurant dashboard](https://menulive-alpha.vercel.app/owner) ·
