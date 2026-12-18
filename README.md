@@ -122,7 +122,7 @@ Press `Ctrl+C` to stop. Restart with `npm start` after making changes to rebuild
 
 ## Walkthrough
 
-1. **Create a restaurant account**: Open `/owner`, select **Create an account**, enter a restaurant name, email, and valid phone number (local numbers default to India; use an international prefix elsewhere), and optionally check **Start with the sample Italian menu**. Verify the 6-digit email code (expires in 5 minutes or 5 failed attempts).
+1. **Create a restaurant account**: Open `/owner`, select **Create an account**, enter a restaurant name, email, and valid phone number (local numbers default to India; use an international prefix elsewhere), and optionally check **Start with the sample Italian menu**. Verify the 6-digit email code (expires in 5 minutes or 5 failed attempts) the code can also be in your email junk/spam mail.
 2. **Test live updates**: Click **Open live menu** from **Overview** and keep that tab open beside `/owner`. Under **Your menu**, edit a dish price or mark it sold out and watch the customer tab update automatically.
 3. **Customize restaurant & QR**: Under **Restaurant**, update the logo, cover image, tagline, location, active offer, table limit, or comma-separated categories (dishes must be moved out of a category before removing it), then download your permanent QR code.
 4. **Place & manage dine-in orders**: On a restaurant menu, add available dishes to the cart, sign in as a customer using a 6-digit email code (with optional one-time offer opt-in), enter a table number, and place the order. Manage the ticket under **Orders** in `/owner` while tracking live status in **My orders** (both views poll every 8 seconds; root sample menu receipts expire automatically after 24 hours).
