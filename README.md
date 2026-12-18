@@ -6,7 +6,14 @@ Restaurants frequently face challenges in managing menus, maintaining order accu
 
 ## Solution
 
-MenuLive gives each restaurant a permanent QR menu that owners can update without reprinting. Guests browse the menu and place dine-in orders from their phones; the kitchen manages tickets and updates order status from a dashboard.
+To address these challenges, there is a need for a digital menu and ordering system that simplifies restaurant operations while providing customers with a seamless ordering experience.
+
+The proposed system introduces a QR-based digital menu platform with the following capabilities:
+- Time-based menu management: Automatically displays the appropriate breakfast, lunch, or dinner menu based on the time of day when a customer scans the restaurant's QR code.
+- Real-time availability management: Allows restaurant administrators to enable or disable individual food items depending on their availability. When an item is disabled, customers immediately see it marked as Unavailable on the digital menu.
+- Dynamic menu updates: Enables restaurant staff to modify menu items and prices without having to reprint physical menus.
+- Direct customer ordering: Allows customers to browse dishes and place orders directly through their devices, reducing their dependence on serving staff.
+- Improved order accuracy: Minimizes communication gaps between customers, servers, and kitchen staff by capturing orders digitally.
 
 **Try the live demo first.** Browse The Olive Table without signing in. Add a dish, open the cart and verify your email to try checkout. Demo receipts expire after 24 hours and never reach a kitchen.
 
