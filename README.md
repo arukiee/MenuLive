@@ -1,44 +1,34 @@
 # MenuLive
 
-An Olive & Cream digital restaurant menu and dine-in ordering platform built with the **MERN stack** (MongoDB, Express.js, React, Node.js). Each restaurant receives a permanent menu URL (`/m/:slug`) and a downloadable QR code. Owners manage dishes, prices, meal schedules, offers, and kitchen tickets in real time while guests browse on their phones, sign in with a one-time email code, and place dine-in orders.
+**[Live demo](https://menulive-alpha.vercel.app/) · [Customer menu](https://menulive-alpha.vercel.app/m/otp-demo-cafe-96af8464ac) · [Restaurant dashboard](https://menulive-alpha.vercel.app/owner) · [GitHub repository](https://github.com/arukiee/MenuLive)**
 
-🔗 **[Live Demo](https://menulive-alpha.vercel.app/)** · **[Restaurant Sign-In](https://menulive-alpha.vercel.app/owner)** · **[Sample Photography Prompts](docs/images.md)**
+MenuLive lets restaurants update a QR menu without reprinting it. Guests scan the code, browse dishes and place dine-in orders from their phones. The kitchen receives each ticket on a desktop dashboard and updates guests as their food is prepared. MenuLive uses MongoDB, Express, React and Node.js.
 
----
+**Try the live demo first.** Browse The Olive Table without signing in. Add a dish, open the cart and verify your email to try checkout. Demo receipts expire after 24 hours and never reach a kitchen.
+
+The **customer menu** opens OTP Demo Cafe. Orders placed there reach its live dashboard. To test both sides with your own restaurant, open the **restaurant dashboard**, create an account and select the sample menu during setup. Then choose **Open live menu**.
+
+[Local setup](#setup--installation) · [Walkthrough](#walkthrough) · [Testing](#testing--known-limitations) · [Code0 experience](#ai-development-experience-code0) · [Photography prompts](docs/images.md)
 
 ## Screenshots
 
-<table>
-  <tr>
-    <td align="center" width="33%">
-      <img src="docs/menu.png" alt="The Olive Table customer menu in dark mode" width="250" />
-      <br />
-      <sub><b>Customer Menu (Dark Mode)</b><br />Hero banner, search, dietary &amp; category filters</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/mobile.png" alt="Mobile menu dish cards in light mode" width="250" />
-      <br />
-      <sub><b>Mobile Dish Cards (Light Mode)</b><br />Veg/Non-veg markers, pricing &amp; quick add to cart</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/dashboard.png" alt="Owner dashboard overview with live analytics" width="250" />
-      <br />
-      <sub><b>Owner Dashboard</b><br />Live view counts, dish availability &amp; popular opens</sub>
-    </td>
-  </tr>
-</table>
+| Customer menu | Cart and dish controls |
+| --- | --- |
+| ![Dark menu with search and dietary filters](docs/menu.png) | ![Light menu with inline quantity controls and floating cart](docs/mobile.png) |
 
----
+![Desktop restaurant dashboard showing availability and analytics with sample data](docs/dashboard.png)
+
+*Screenshots use sample dishes and illustrative dashboard data.*
 
 ## Features & Functionality
 
-- **Permanent Menu URLs & QR Codes**: Each restaurant gets a stable `/m/:slug` path and a client-generated downloadable QR code (`qrcode`) that never changes when dishes or the restaurant name are edited.
-- **Real-Time Menu Updates**: Owners update prices, sold-out status, descriptions, photos, and offers from `/owner`; open customer tabs update automatically via Server-Sent Events (or 15-second polling on Vercel) and optimistic `revision` checks prevent conflicting edits.
-- **Meal-Time Scheduling (IST)**: Dishes can be served **All day** or restricted to **Breakfast** (7 am–11 am), **Lunch** (11 am–4 pm), or **Dinner** (4 pm–midnight) IST. Menus refresh at schedule boundaries and checkout re-validates availability server-side.
-- **Dine-In Cart & Order Tracking**: Guests browse freely, add items to a per-restaurant cart, sign in via a 6-digit email OTP, specify a table number, and submit idempotent orders. Owners advance tickets (`Placed` → `Preparing` / `Declined` → `Ready` → `Served`), and either side can adjust table numbers when permitted.
-- **Email OTP Authentication & Optional Offers**: Passwordless 6-digit email verification with SHA-256 hashed HTTP-only cookies, separate owner/customer sessions, `libphonenumber-js` phone validation, and an opt-in promotional offer email capped at once per café per day.
-- **Validated Image Uploads**: Logo, cover, and dish photos (PNG, JPEG, WebP up to 2 MB and 16 megapixels) are verified by magic bytes, stripped of metadata, resized, and transcoded to WebP with `sharp`.
-- **Private Owner Analytics**: Tracks total menu opens, hourly browsing distribution (IST), and dish-detail opens privately per restaurant.
+- **QR menus.** Each restaurant has a permanent menu URL. Owners can download its QR code and edit prices, photos, offers and availability. Open menus receive updates through server-sent events locally or by polling every 15 seconds on Vercel.
+- **Meal schedules.** Dishes can be available all day or during breakfast (7–11 am), lunch (11 am–4 pm) or dinner (4 pm–midnight) in India. Checkout checks availability and prices again on the server.
+- **Customer ordering.** Guests can search by name, category or description, filter by diet and availability, and adjust quantities beside each dish. Checkout validates the table number and protects against duplicate submissions. **My orders** shows the current visit at that restaurant.
+- **Kitchen tickets.** The dashboard checks for orders every eight seconds. A new ticket can trigger a two-note chime. Staff can decline a placed order or move it through **Preparing → Ready → Served**. Completed and declined tickets move to History.
+- **Accounts and offers.** Six-digit email codes expire after five minutes. Owners and customers have separate sessions using HTTP-only cookies. Registration validates the phone number format. Customers can opt into an offer email, limited to one per café per day.
+- **Photos.** Uploaded PNG, JPEG and WebP files are checked for format, size and pixel count, then converted to WebP.
+- **Private analytics.** Owners see menu opens, visits by hour and dish detail opens. Adding directly to the cart does not count as opening dish details.
 
 ---
 
@@ -151,6 +141,8 @@ All **13 tests** in [server/api.test.js](server/api.test.js) pass (`node --test 
 - Idempotent customer checkout, server-side total calculation, table validation, and order status transitions
 
 ### Known Limitations
+- Keep the restaurant dashboard open for sound alerts. Browser audio permissions, inactive tabs and device mute settings can delay or silence the chime.
+- Verification emails may land in Spam. Check for a message from MenuLive and use the latest code for the correct sign-in screen.
 - Views count all opens, including repeat visits; browsing hour analytics and meal windows use fixed Indian Standard Time (`UTC+05:30`).
 - Local SSE live updates broadcast within a single Node process (multi-instance deployments would need a shared pub/sub layer; the Vercel deployment uses 15-second polling).
 - Each owner account manages one restaurant with up to 200 dishes.
@@ -160,7 +152,7 @@ All **13 tests** in [server/api.test.js](server/api.test.js) pass (`node --test 
 
 ## AI Development Experience (Code0)
 
-I used the **[Code0 VS Code Extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0)** during development to review checkout edge cases, audit mobile accessibility, and expand regression tests for meal availability and analytics. After each suggestion, I independently inspected the code, implemented or refined the changes, and verified all 13 tests in `npm test` along with a full Vite production build.
+The [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) reviewed checkout and accessibility and wrote tests for meal schedules and analytics. Codex assisted with implementation, checked the test assertions and ran the integration suite and production build. The table summarizes the checks and outcomes for each activity.
 
 | Activity | How Code0 Helped | Independent Verification & Outcome |
 | --- | --- | --- |
