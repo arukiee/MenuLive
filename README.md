@@ -1,7 +1,12 @@
 # MenuLive
 
+## Problem
 
-MenuLive lets restaurants update a QR menu without reprinting it. Guests scan the code, browse dishes and place dine-in orders from their phones. The kitchen receives each ticket on a desktop dashboard and updates guests as their food is prepared. MenuLive uses MongoDB, Express, React and Node.js.
+Printed menus become outdated when dishes, prices or availability change. Reprinting takes time and money, while dine-in orders and kitchen updates can be difficult to coordinate.
+
+## Solution
+
+MenuLive gives each restaurant a permanent QR menu that owners can update without reprinting. Guests browse the menu and place dine-in orders from their phones; the kitchen manages tickets and updates order status from a dashboard.
 
 **Try the live demo first.** Browse The Olive Table without signing in. Add a dish, open the cart and verify your email to try checkout. Demo receipts expire after 24 hours and never reach a kitchen.
 
@@ -35,7 +40,8 @@ The **customer menu** opens OTP Demo Cafe. Orders placed there reach its live da
 | Layer | Technologies |
 | --- | --- |
 | **Frontend** | React 19, Vite 7, `qrcode`, `lucide-react`, `@fontsource-variable/inter`, `@fontsource-variable/fraunces` |
-| **Backend** | Node.js (≥ 22.13), Express 5, `sharp`, `nodemailer`, `libphonenumber-js` |
+| **Backend** | Node.js (≥ 22.13), Express 5, `sharp`, `libphonenumber-js` |
+| **Authentication & email** | Six-digit email OTP delivered with Nodemailer over SMTP; Gmail SMTP is supported |
 | **Database** | MongoDB (`mongodb` driver) + `mongodb-memory-server-core` for zero-config local persistence & tests |
 | **Testing** | Built-in `node:test` runner, `supertest` |
 
@@ -67,7 +73,15 @@ The **customer menu** opens OTP Demo Cafe. Orders placed there reach its live da
 ## Setup & Installation
 
 ### Prerequisites
-- **Node.js** `22.13` or later and **npm**
+
+- **Node.js** `22.13` or later, which includes **npm**. Download the installer for your operating system from the [official Node.js download page](https://nodejs.org/en/download).
+
+After installation, open a terminal and verify both are available:
+
+```sh
+node --version
+npm --version
+```
 
 ### 1. Install dependencies
 
@@ -100,10 +114,19 @@ This builds the React client (`vite build client`) and starts the Express server
 
 ## Walkthrough
 
-1. **Create a restaurant account**: Open `/owner`, select **Create an account**, enter a restaurant name, email, and valid phone number (local numbers default to India; use an international prefix elsewhere), and optionally check **Start with the sample Italian menu**. Verify the 6-digit email code (expires in 5 minutes or 5 failed attempts) the code can also be in your email junk/spam mail.
-2. **Test live updates**: Click **Open live menu** from **Overview** and keep that tab open beside `/owner`. Under **Your menu**, edit a dish price or mark it sold out and watch the customer tab update automatically.
-3. **Customize restaurant & QR**: Under **Restaurant**, update the logo, cover image, tagline, location, active offer, table limit, or comma-separated categories (dishes must be moved out of a category before removing it), then download your permanent QR code.
-4. **Place & manage dine-in orders**: On a restaurant menu, add available dishes to the cart, sign in as a customer using a 6-digit email code (with optional one-time offer opt-in), enter a table number, and place the order. Manage the ticket under **Orders** in `/owner` while tracking live status in **My orders** (both views poll every 8 seconds; root sample menu receipts expire automatically after 24 hours).
+### Try the live demo
+
+1. Open the [customer menu](https://menulive-alpha.vercel.app/) and browse the sample restaurant. Search for dishes, try the category and diet filters, and add an available dish to your cart.
+2. To try checkout, continue with email verification and enter the latest six-digit code sent to your inbox. Check Spam/Junk if it doesn't arrive. Codes expire after five minutes, and requesting a new code invalidates the previous one.
+3. Open the [restaurant dashboard](https://menulive-alpha.vercel.app/owner) to explore the owner view. Demo receipts expire after 24 hours.
+
+### Set up your restaurant
+
+1. In the [restaurant dashboard](https://menulive-alpha.vercel.app/owner), choose **Create an account**. Enter your restaurant name, email, and phone number; local numbers default to India, or include an international prefix. Check **Start with the sample Italian menu** if you'd like sample dishes to edit.
+2. Enter the latest six-digit email code to finish creating your account. If it doesn't arrive, check Spam/Junk and request another code.
+3. Under **Your menu**, add or edit dishes, prices, photos, categories, availability, and meal schedules. Under **Restaurant**, customize your restaurant details and settings.
+4. Choose **Open live menu** and keep it open beside the dashboard. Change a dish's price or availability and confirm the menu updates. Download the permanent QR code from the dashboard when your menu is ready.
+5. To test an order, add dishes from your live menu, sign in as a customer with an email code, enter a table number, and submit the order. Manage its ticket under **Orders**; customers can follow its status in **My orders**.
 
 ---
 
