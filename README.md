@@ -17,7 +17,6 @@ The **customer menu** opens OTP Demo Cafe. Orders placed there reach its live da
 
 ![Desktop restaurant dashboard showing availability and analytics with sample data](docs/dashboard.png)
 
-*Screenshots use sample dishes and illustrative dashboard data.*
 
 ## Features & Functionality
 
