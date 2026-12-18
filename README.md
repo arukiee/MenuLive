@@ -156,8 +156,8 @@ The [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemNam
 | **Meal availability** | Extended [server/api.test.js](server/api.test.js) to test dish/category filtering, the midnight transition, and disabled breakfast items. | Compared test assertions against [shared/meals.js](shared/meals.js). Verified that missing or empty meal arrays stay all-day, and confirmed that at 7:30 am IST a disabled breakfast dish renders as sold out and checkout rejects it with HTTP `409`. |
 | **Restaurant analytics** | Expanded the repeated-event test and added a two-restaurant isolation test using an isolated database. | Checked assertions against [server/api.js](server/api.js). Verified two menu opens and two dish opens record separate counts of `2`, only menu opens increment hourly buckets, malformed dish IDs return `400`, cross-restaurant dish IDs return `404`, and the second restaurant's counters remain untouched. |
 
-[Live demo](https://menulive-alpha.vercel.app/) · [Restaurant dashboard](https://menulive-alpha.vercel.app/owner) ·
 
 SCAN QR
 
 <img width="200" height="200" alt="image" src="https://github.com/user-attachments/assets/54933634-62d0-4c2f-a404-d497dbadcead" />
+[Live demo](https://menulive-alpha.vercel.app/) · [Restaurant dashboard](https://menulive-alpha.vercel.app/owner) ·
