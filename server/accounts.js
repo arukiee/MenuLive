@@ -129,7 +129,7 @@ export function installAccounts(app, db, deliver = sendEmailCode, deliverOffer =
       if (rate.count > max) invalid('Too many requests. Try again in ten minutes.', 429);
     }
     const existing = await restaurants.findOne({ email }, { projection: { _id: 1 } });
-    if (intent === 'login' && !existing) return res.json({ ok: true });
+    if (intent === 'login' && !existing) return res.json({ ok: true, accountExists: false });
     if (intent === 'register' && existing) invalid('Email already registered. Please sign in.', 409);
     const code = String(randomInt(100000, 1000000));
     challenge.hash = hash(code);

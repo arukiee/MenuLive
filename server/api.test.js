@@ -136,6 +136,20 @@ test('email login, duplicate accounts, logout and code replay', async () => {
   await verify(code).expect(401);
 });
 
+test('unknown restaurant login directs the user to account creation without sending a code', async t => {
+  const email = randomUUID() + '@example.test';
+  const db = client.db('menulive_unknown_login_test');
+  await db.dropDatabase();
+  const isolatedApp = createApp(db, async (recipient, code) => inbox.set(recipient, code));
+  t.after(async () => {
+    isolatedApp.locals.closeStreams();
+    await db.dropDatabase();
+  });
+  await request(isolatedApp).post('/api/email/send').send({ email, intent: 'login' })
+    .expect(200, { ok: true, accountExists: false });
+  assert.equal(inbox.has(email), false);
+});
+
 test('registration requires a valid number and binds it to the emailed challenge', async () => {
   const payload = { name: 'Cafe', email: 'test@example.test', phone: '123', intent: 'register' };
   const send = () => request(app).post('/api/email/send').send(payload);

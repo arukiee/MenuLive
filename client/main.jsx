@@ -309,6 +309,7 @@ function OwnerApp() {
   const [sessionError, setSessionError] = useState('');
   const generation = React.useRef(0);
   const [authMode, setAuthMode] = useState('login');
+  const [authEmail, setAuthEmail] = useState('');
   const [authError, setAuthError] = useState('');
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState('overview');
@@ -425,7 +426,7 @@ function OwnerApp() {
     </section>
   </main>;
 
-  if (!owner) return <AuthScreen mode={authMode} setMode={mode => { setAuthMode(mode); setAuthError(''); }} onEmailSend={sendEmailOtp} onEmailVerify={verifyEmailOtp} error={authError} busy={busy} />;
+  if (!owner) return <AuthScreen mode={authMode} initialEmail={authEmail} setMode={(mode, email) => { setAuthMode(mode); setAuthError(''); if (email) setAuthEmail(email); }} onEmailSend={sendEmailOtp} onEmailVerify={verifyEmailOtp} error={authError} busy={busy} />;
 
   const dishes = owner.dishes || [];
   const service = serviceAt();
@@ -472,10 +473,11 @@ function OwnerApp() {
   </div>;
 }
 
-function AuthScreen({ mode, setMode, onEmailSend, onEmailVerify, error, busy }) {
+function AuthScreen({ mode, initialEmail, setMode, onEmailSend, onEmailVerify, error, busy }) {
 
   const [pending, setPending] = useState(null);
   const [code, setCode] = useState('');
+  const [notice, setNotice] = useState('');
 
   async function sendCode(event) {
     event.preventDefault();
@@ -484,7 +486,15 @@ function AuthScreen({ mode, setMode, onEmailSend, onEmailVerify, error, busy }) 
     if (mode === 'register') Object.assign(payload, {
       phone: form.get('phone'), name: form.get('name'), sample: form.has('sample'),
     });
-    if (await onEmailSend(payload)) {
+    const result = await onEmailSend(payload);
+    if (mode === 'login' && result?.accountExists === false) {
+      setPending(null);
+      setCode('');
+      setNotice('No restaurant account was found for this email. Create one below.');
+      setMode('register', payload.email);
+      return;
+    }
+    if (result) {
       setPending(payload);
       setCode('');
     }
@@ -497,11 +507,11 @@ function AuthScreen({ mode, setMode, onEmailSend, onEmailVerify, error, busy }) 
 
   return <main className="auth-page">
     <section className="auth-visual"><div className="auth-visual-overlay" /><a className="brand-lockup auth-brand" href="/"><span className="brand-mark">m</span><span>MenuLive</span></a></section>
-    <section className="auth-form-side"><ThemeButton/><div className="auth-form-wrap"><span className="eyebrow">{mode === 'login' ? 'Welcome back' : 'Get started'}</span><h1>{mode === 'login' ? 'Sign in' : 'Create an account'}</h1><p className="auth-intro">{mode === 'login' ? 'Sign in to keep your menu fresh.' : 'Set up your restaurant in just a moment.'}</p>
+    <section className="auth-form-side"><ThemeButton/><div className="auth-form-wrap"><span className="eyebrow">{mode === 'login' ? 'Welcome back' : 'Get started'}</span><h1>{mode === 'login' ? 'Sign in' : 'Create an account'}</h1><p className="auth-intro" role={notice ? 'status' : undefined}>{notice || (mode === 'login' ? 'Sign in to keep your menu fresh.' : 'Set up your restaurant in just a moment.')}</p>
 
       {!pending ? <form key={mode} className="auth-form" onSubmit={sendCode}>
         {mode === 'register' && <label>Restaurant name<input name="name" placeholder="e.g. The Olive Table" required maxLength="80" /></label>}
-        <label>Email address<input name="email" type="email" autoComplete="email" required maxLength="254" placeholder="you@restaurant.com" /></label>
+        <label>Email address<input name="email" type="email" autoComplete="email" required maxLength="254" placeholder="you@restaurant.com" defaultValue={mode === 'register' ? initialEmail : undefined} /></label>
         {mode === 'register' && <>
           <label>Phone number<input name="phone" type="tel" autoComplete="tel" placeholder="+91 98765 43210" required maxLength="32" /></label>
           <label className="sample-choice"><input type="checkbox" name="sample" /><span>Start with the sample Italian menu</span></label>
@@ -518,7 +528,7 @@ function AuthScreen({ mode, setMode, onEmailSend, onEmailVerify, error, busy }) 
         <button className="primary-button auth-submit" disabled={busy || code.length !== 6}>{busy ? 'Verifying...' : mode === 'login' ? 'Verify and sign in' : 'Verify and create account'}<ArrowUpRight size={16} /></button>
         <button type="button" className="resend-code" disabled={busy} onClick={async () => { if (await onEmailSend(pending)) setCode(''); }}>Resend code</button>
       </form>}
-      <div className="auth-switch">{mode === 'login' ? 'New to MenuLive?' : 'Already have an account?'} <button disabled={busy} onClick={() => { setPending(null); setCode(''); setMode(mode === 'login' ? 'register' : 'login'); }}>{mode === 'login' ? 'Create an account' : 'Sign in'}</button></div>
+      <div className="auth-switch">{mode === 'login' ? 'New to MenuLive?' : 'Already have an account?'} <button disabled={busy} onClick={() => { setPending(null); setCode(''); setNotice(''); setMode(mode === 'login' ? 'register' : 'login'); }}>{mode === 'login' ? 'Create an account' : 'Sign in'}</button></div>
       <div className="auth-security"><ShieldCheck size={15} /> Your restaurant data stays yours.</div>
     </div></section>
   </main>;

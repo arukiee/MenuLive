@@ -55,7 +55,9 @@ The proposed system introduces a QR-based digital menu platform with the followi
 ## Application Architecture
 <img width="3820" height="6024" alt="image" src="https://github.com/user-attachments/assets/8cb894cd-d735-4aef-8483-65a438f9168c" />
 
+For endpoint details, see the [API overview](docs/api.md).
 
+---
 
 ## Setup & Installation
 
