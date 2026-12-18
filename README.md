@@ -1,4 +1,4 @@
-# [MenuLive] (https://menulive-alpha.vercel.app/m/arukshithaaw-kavali-7f09051f53)
+# [MenuLive](https://menulive-alpha.vercel.app/m/arukshithaaw-kavali-7f09051f53)
 
 ## Problem
 
