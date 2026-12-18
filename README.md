@@ -1,10 +1,4 @@
 # MenuLive
-SCAN QR
-
-<img width="200" height="200" alt="otp-demo-cafe-96af8464ac-menu-qr" src="https://github.com/user-attachments/assets/9a4ea94c-492a-4d20-b9b8-75a32f8f8bd0" />
-
-
-[Live demo](https://menulive-alpha.vercel.app/) · [Restaurant dashboard](https://menulive-alpha.vercel.app/owner) ·
 
 
 MenuLive lets restaurants update a QR menu without reprinting it. Guests scan the code, browse dishes and place dine-in orders from their phones. The kitchen receives each ticket on a desktop dashboard and updates guests as their food is prepared. MenuLive uses MongoDB, Express, React and Node.js.
@@ -133,6 +127,8 @@ Press `Ctrl+C` to stop. Restart with `npm start` after making changes to rebuild
 
 Run the integration test suite against an isolated temporary MongoDB database:
 
+
+
 ```sh
 npm test
 ```
@@ -165,3 +161,9 @@ The [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemNam
 | **Mobile accessibility** | Highlighted missing search focus indicators, unlabeled cart controls, and filter buttons relying solely on visual state. | Audited [client/main.jsx](client/main.jsx), [client/orders.jsx](client/orders.jsx), and CSS; added focus outlines, dish-specific `aria-label` attributes, `aria-pressed` states, and explicit category scrolling, while keeping **Prepare** and **Decline** buttons separated to prevent accidental taps. Verified with a clean Vite build (screen-reader testing remains pending). |
 | **Meal availability** | Extended [server/api.test.js](server/api.test.js) to test dish/category filtering, the midnight transition, and disabled breakfast items. | Compared test assertions against [shared/meals.js](shared/meals.js). Verified that missing or empty meal arrays stay all-day, and confirmed that at 7:30 am IST a disabled breakfast dish renders as sold out and checkout rejects it with HTTP `409`. |
 | **Restaurant analytics** | Expanded the repeated-event test and added a two-restaurant isolation test using an isolated database. | Checked assertions against [server/api.js](server/api.js). Verified two menu opens and two dish opens record separate counts of `2`, only menu opens increment hourly buckets, malformed dish IDs return `400`, cross-restaurant dish IDs return `404`, and the second restaurant's counters remain untouched. |
+
+[Live demo](https://menulive-alpha.vercel.app/) · [Restaurant dashboard](https://menulive-alpha.vercel.app/owner) ·
+
+SCAN QR
+
+<img width="200" height="200" alt="otp-demo-cafe-96af8464ac-menu-qr" src="https://github.com/user-attachments/assets/9a4ea94c-492a-4d20-b9b8-75a32f8f8bd0" />
