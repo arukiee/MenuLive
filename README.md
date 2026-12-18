@@ -160,4 +160,4 @@ The [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemNam
 
 SCAN QR
 
-<img width="200" height="200" alt="otp-demo-cafe-96af8464ac-menu-qr" src="https://github.com/user-attachments/assets/9a4ea94c-492a-4d20-b9b8-75a32f8f8bd0" />
+<img width="720" height="720" alt="image" src="https://github.com/user-attachments/assets/54933634-62d0-4c2f-a404-d497dbadcead" />
